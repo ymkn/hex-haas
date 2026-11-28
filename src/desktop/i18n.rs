@@ -23,6 +23,7 @@ mod history;
 mod hud_height;
 mod hungarian;
 mod labs;
+mod last_session;
 mod meeting_audio_source;
 mod meeting_mute;
 mod meetings;
@@ -35,6 +36,7 @@ mod portuguese;
 mod routing;
 mod russian;
 mod screenshots;
+mod shortcut_paste;
 mod signature;
 mod speaker_names;
 mod strings;
@@ -412,6 +414,8 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         .chain(meeting_mute::TRANSLATIONS)
         .chain(confirm_cancel::TRANSLATIONS)
         .chain(middle_mouse::TRANSLATIONS)
+        .chain(shortcut_paste::TRANSLATIONS)
+        .chain(last_session::TRANSLATIONS)
         .chain(speaker_names::TRANSLATIONS)
         .chain(style::TRANSLATIONS)
         .chain(signature::TRANSLATIONS)
@@ -727,6 +731,7 @@ mod tests {
         include_str!("../rune_ui/meeting_capsules/call_ended.rs"),
         include_str!("../rune_ui/meetings.rs"),
         include_str!("../rune_ui/meetings/selection.rs"),
+        include_str!("../rune_ui/meetings/setup.rs"),
         include_str!("../rune_ui/models.rs"),
         include_str!("../rune_ui/found.rs"),
         include_str!("../rune_ui/found_choice.rs"),
@@ -746,12 +751,15 @@ mod tests {
         include_str!("../rune_ui/onboarding_kit/versus.rs"),
         include_str!("../rune_ui/output.rs"),
         include_str!("../rune_ui/screenshot_thumbnail.rs"),
+        include_str!("../rune_ui/screenshot_thumbnail/files.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/screenshot_thumbnail/card.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/captures.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/screenshot_thumbnail/editor.rs"),
+        #[cfg(hex_capture)]
+        include_str!("../rune_ui/screenshot_thumbnail/editor/layers.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/screenshot_thumbnail/editor/view.rs"),
         include_str!("../screenshots.rs"),
@@ -917,7 +925,7 @@ mod tests {
     /// Each Labs card translates its feature's title and line, and each
     /// group header its title (`labs::Feature::title`, `summary`,
     /// `labs::Group::title`), which are not literals at the
-    /// call. Playground keeps its English name.
+    /// call.
     #[test]
     fn every_lab_card_string_has_every_language() {
         use crate::labs::Feature;
@@ -925,8 +933,7 @@ mod tests {
         let strings = Feature::ALL
             .into_iter()
             .flat_map(|feature| [feature.title(), feature.summary()])
-            .chain(crate::labs::Group::ALL.map(crate::labs::Group::title))
-            .filter(|english| *english != "Playground");
+            .chain(crate::labs::Group::ALL.map(crate::labs::Group::title));
         for english in strings {
             assert_every_language(&table, english);
         }

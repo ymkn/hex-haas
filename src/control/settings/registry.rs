@@ -396,11 +396,6 @@ pub(super) const KEYS: &[Key] = &[
          started by hand watches the one call app on the microphone when it starts",
     ),
     key(
-        "labs.playground",
-        Kind::Bool,
-        "Labs: the scene and story browser in the window",
-    ),
-    key(
         "labs.vocabulary_files",
         Kind::Bool,
         "Labs: import vocabulary terms from a CSV file in the Vocabulary sheet, and export the list as one",
@@ -495,6 +490,11 @@ pub(super) const KEYS: &[Key] = &[
         "labs.cleanup_tagger",
         Kind::Bool,
         "Labs: remove ums, repeated words, false starts, and spoken self-corrections from English dictations with a small model on this Mac that only removes words; turning it on downloads the 26 MB model at the next dictation (macOS)",
+    ),
+    key(
+        "labs.cleanup_tagger_v2",
+        Kind::Bool,
+        "Labs: clean up English dictations with the next cleanup tagger in place of labs.cleanup_tagger; it also writes spoken numbers, emails, and links as text, and reads its model from the cleanup-v2 folder in Hex's models folder (macOS, developer builds)",
     ),
     key(
         "labs.second_dictation_shortcut",
@@ -703,6 +703,26 @@ pub(super) const KEYS: &[Key] = &[
         "labs.annotate_agent_install",
         Kind::Bool,
         "Labs: Annotate gains an Agents section that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, copies the npx skills add command, and on macOS links hex onto PATH without replacing another program's hex (macOS, Linux, Windows)",
+    ),
+    key(
+        "labs.annotate_last_session",
+        Kind::Bool,
+        "Labs: a capture's suggestions lead with the session the last capture of the same site, terminal folder or app was sent to by hand in the past day; a suggestion only, never sent on its own, and saved rules still decide first (macOS, Linux, Windows)",
+    ),
+    key(
+        "labs.annotate_repeat_send",
+        Kind::Bool,
+        "Labs: a capture made within five minutes of sending one of the same site, terminal folder or app to a session by hand is sent to that session after the Undo countdown, and each send keeps the run going; Undo ends the run, and saved rules still decide first (macOS, Linux, Windows)",
+    ),
+    key(
+        "labs.annotate_arrow_suggestions",
+        Kind::Bool,
+        "Labs: a finished capture with sessions to offer opens its top five, most likely first; Up and Down move the highlight, Return sends to it (Shift-Return also saves a rule), and Escape or a click away folds the list and gives the keys back to the app in front (macOS)",
+    ),
+    key(
+        "labs.annotate_shortcut_pastes",
+        Kind::Bool,
+        "Labs: pressing the Annotate shortcut while a finished capture's capsule shows Paste, with no list open, pastes it into the app in front as clicking Paste does; the next press records, and a capsule with a suggestion still opens the search (macOS)",
     ),
     key(
         "labs.gnome_clipboard_restore",
@@ -916,7 +936,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "meetings.enabled",
         Kind::Bool,
-        "Labs: Meetings (beta), call detection, recording, and transcripts",
+        "Meetings: call detection, recording, and transcripts",
     ),
     optional(
         "meetings.output_folder",
@@ -1115,12 +1135,6 @@ pub(super) const CAPTURE_KEYS: &[Key] = &[
         "capture.bundle_days",
         RETENTION_DAYS,
         "Days a capture is kept; none keeps it",
-    ),
-    key(
-        "capture.capsule_flow",
-        Kind::Choice(&["list", "toast", "menu_bar", "cursor", "notch"]),
-        "How the capture capsule offers where to send a capture (prototypes): a list, a \
-         one-line toast, the menu bar, a card at the pointer, or a notch",
     ),
     key(
         "capture.routing",

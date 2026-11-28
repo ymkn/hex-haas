@@ -29,15 +29,16 @@
 ## Product & Surface Rules
 
 Hex is a local, observable native-Rust voice appliance (`anomaly.hex`) for macOS with
-explicit Linux (X11 and compatible Wayland) and Windows (x64 and ARM64) beta contracts. Keep
+explicit Linux (X11 and compatible Wayland) and Windows (x64 and ARM64) contracts. Keep
 consequential behavior explicit and modules deep. User settings persist in `<Application
 Support>/hex/settings.json`; deterministic personal transcript transformations live in
 `~/.config/hex/hex.config.ts` (embedded QuickJS; public contract at
 `site/public/docs/transforms.md`).
 
 - **Labs gate (`src/labs/feature.rs`, [`docs/features/labs.md`](docs/features/labs.md)):**
-  Every build shows General, Output, History, Labs, and **Annotate** (on by default in every
-  build via `capture.enabled`). **New, unproven, user-requested, and externally contributed
+  Every build shows General, Output, History, **Meetings** (off by default via
+  `meetings.enabled`), **Annotate** (on by default in every build via `capture.enabled`),
+  and Labs. **New, unproven, user-requested, and externally contributed
   features land in Labs, off by default** — never add a master switch or ship them on by
   default. Each `labs::Feature` declares its settings key, group, OSes, and audience
   (`Everyone` or `Dev`; stable builds never list, accept, or run `Dev` labs). Gate where the

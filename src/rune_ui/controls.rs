@@ -74,6 +74,8 @@ pub(super) struct Metrics {
     pub(super) fact_label_w: f32,
     /// Centred empty-state and option copy width.
     pub(super) copy_w: f32,
+    /// The Meetings setup column: its header, card, and action.
+    pub(super) setup_w: f32,
 }
 
 pub(super) const METRICS: Metrics = Metrics {
@@ -93,6 +95,7 @@ pub(super) const METRICS: Metrics = Metrics {
     detail_pad: 24.0,
     fact_label_w: 120.0,
     copy_w: 280.0,
+    setup_w: 480.0,
 };
 
 /// Standard modal sheet widths. A modal is a small page and reuses the page's
@@ -158,12 +161,14 @@ pub(crate) const CAPSULE: Capsule = Capsule {
     window_inset: 4.0,
     chip_inset: 4.0,
     row_inset: 6.0,
-    button_inset: 8.0,
+    // One 6 pt inset for rows, buttons and the ✕ box: every inner shape
+    // rounds 8 pt (14 − 6), the capsules' one concentric rule.
+    button_inset: 6.0,
     row_px: 10.0,
     icon: 16.0,
     icon_gap: 8.0,
     header_h: 36.0,
-    row_h: 44.0,
+    row_h: 32.0,
     row_gap: 2.0,
     island_h: 40.0,
     banner_h: 44.0,
@@ -190,7 +195,7 @@ impl Capsule {
 // The concentric radius table, checked at compile time.
 const _: () = assert!(CAPSULE.inner(CAPSULE.chip_inset) == 10.0); // radius.xl
 const _: () = assert!(CAPSULE.inner(CAPSULE.row_inset) == 8.0); // radius.lg
-const _: () = assert!(CAPSULE.inner(CAPSULE.button_inset) == 6.0); // radius.md
+const _: () = assert!(CAPSULE.inner(CAPSULE.button_inset) == 8.0); // radius.lg
 const _: () = assert!(CAPSULE.text_rail() == METRICS.row_px);
 
 /// A settings page's column of sections: cards hang `row_px` past the

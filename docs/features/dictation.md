@@ -756,6 +756,34 @@ and Labs › Free memory when idle frees it with the speech model. See
 [labs.md](labs.md) for the stage, the install, the fallbacks, and the checks.
 Not observed: a real dictation through the running app with the lab on.
 
+### Clean Up What I Say v2 (Dev Labs, macOS)
+
+Developer builds have Labs › Clean up what I say v2
+(`labs.cleanup_tagger_v2`, off by default). While it is on it runs in place of
+v1, under the same rules for what is cleaned, with the next cleanup tagger: four
+answers per word (keep or delete, punctuation, case, and span), so it also
+writes spoken numbers, amounts, times, units, emails, links, and code as text
+("two hundred fifty milliseconds" becomes "250 milliseconds").
+
+```text
+Words, one line at a time -> byte-level BPE (the folder's tokenizer.json)
+  -> Core ML (CPU only, 150 ms) -> four heads per word
+  -> KEEP bias + minimum edit probability (runtime.json)
+  -> a correction keeps its words unless it has both a cue and what it takes back
+  -> outside a correction, a run with a name, number, negation, hyphenated
+     compound, or vocabulary term stays whole
+  -> spans written by fixed grammars, or as heard when one does not parse
+```
+
+Nothing downloads: the model is the folder `<models>/cleanup-v2/`
+(`HEX_CLEANUP_V2_DIR` overrides it) with `CleanupTaggerV2.mlpackage`,
+`tokenizer.json`, and an optional `runtime.json`. The package is compiled once
+next to itself. A missing folder, a late answer, or a failed run pastes the
+words as heard, and History says why. `parity_tests` hold the decoder and
+renderer to the tagger's Python reference on recorded model logits and 600
+recorded lines; the real-model test runs by hand. Not observed: a real dictation
+through the running app with the lab on.
+
 ### Rewrite With Nearby Text (Labs, macOS)
 
 While Labs › Rewrite reads nearby text is on (`labs.cursor_context`, off by
@@ -2062,6 +2090,8 @@ Model advertises streaming, GPU device             // dictate.streaming
   Shortcut capture passes the hold threshold (Toggle on Windows and Linux: on press)
     -> Open one live stream; feed the 16 kHz backlog, then every 160 ms
        // same audio as the final clip, pre-roll included; never blocks capture
+       └── Unified English with no live words to show (Live text, Stop phrase,
+           or a board asking for them) -> No stream; whole clip after release  // #1933
   Release -> Collect the release tail (40–200 ms when already quiet; up to 600 ms during speech)
     -> Finish with the complete clip
     -> Feed any unfed remainder
@@ -2423,6 +2453,24 @@ latency was not measured. Checks:
 `text_with_nothing_before_the_closers_fails_the_mark_check`, and
 `only_unified_english_streams_require_a_closing_mark` (synthetic text). Not
 measured on a real model or microphone.
+
+**Changed November 28, 2026 (issue 1933 latency):** in real dictation logs about
+80% of Unified English streams failed the mark check. A stream's finalize took
+about 100 ms at the median and the whole-clip run came after it, so a fallback
+dictation finished in about 220 ms at the median against 100 ms for an accepted
+stream. Replaying such clips whole put the mark back on about 58% of them, so
+the check stays. Decoding only the last 2–6 s did not reproduce the whole
+clip's mark reliably (a 4 s tail missed it on about a third of clips). A
+Unified English dictation now opens a stream only when it shows live words
+(Labs › Live text, Stop phrase, or a board that asks for them); otherwise it
+transcribes the whole clip once (`source=offline`): the same text the fallback
+gave, without the stream's finalize first. Other streaming models are
+unchanged. Checks:
+`a_unified_english_dictation_without_live_text_decodes_the_clip_once`,
+`a_unified_english_dictation_with_live_text_still_streams`, and
+`other_streaming_models_stream_without_live_text` (fake engine). Latency
+figures come from dictation logs and local-API replays on one Mac, not from a
+benchmark of this build.
 
 **Fixed November 22, 2026 (opening slack, Unified English):** the opening
 check used the trailing check's 400 ms slack, but Unified English's first-word
@@ -3587,9 +3635,8 @@ island fit. At the bottom, the window's bottom edge sits on `visibleFrame.y`
 and `Layout.center` moves the plate down inside it by the shadow padding, so
 the window never crosses onto a display below. Notch metrics come from `safeAreaInsets.top` and
 `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`; the bar's height from
-`NSStatusBar.systemStatusBar.thickness`. HUD Lab tunes it live in debug
-builds, and in release builds while the `playground` experiment is on
-(Settings › Labs › HUD Lab):
+`NSStatusBar.systemStatusBar.thickness`. HUD Lab (`mac-hud-lab` scene)
+tunes it live:
 
 ```ts
 HUD Lab
@@ -3604,27 +3651,6 @@ HUD Lab
 └── Leave the pane or close the window -> The demo hides; unsaved values
     stay on the HUD until Hex restarts
 ```
-
-The playground (⇧⌘D, experiment `playground`) lists HUD stories
-([hud_stories.rs](../../src/rune_ui/hud_stories.rs)),
-so every combination plays without HUD Lab:
-
-```ts
-Prototypes › HUD                             // R plays, P next look, A auto level, S stop
-├── Notch, Pretend notch, Menu bar, Below the menu bar -> A whole dictation
-│   from that placement; variants <look>-<ending>: flow, pulse, or sweep
-│   with done, cancel (while recording), or fail (while processing)
-├── Processing -> Records, then holds processing 12 s
-├── Your voice -> Waits for your shortcut and meters your microphone
-│   └── Both: variants hud-lab, notch, pretend-notch, menu-bar, below
-└── Links name the story and variant:
-    hex://story/prototypes/hud/notch?variant=pulse-fail&play=1
-```
-
-The HUD is its own Rune overlay, not a view in the window, so a story drives
-the real HUD at the top of the screen and its stage only says what it shows. Playing a story
-puts its placement and look into the one tuning it shares with HUD Lab
-(`rune_hud::dot_scope::lab`).
 
 Hex meters no spectrum, so the prototype's band emphasis is the same for
 every component.
