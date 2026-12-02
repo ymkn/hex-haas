@@ -47,6 +47,7 @@ pub(super) fn handle_hotkey_action(
             // Labs › Clean up what I say: the tagger's model downloads if
             // it is missing, and loads, while the person talks.
             crate::dictation::cleanup::prepare();
+            crate::voice_remote::prepare();
             // Labs › YOLO mode: a shortcut started this capture
             // unless a `hex dictation` command says otherwise below.
             worker.set_started_by_shortcut(true);
@@ -54,10 +55,11 @@ pub(super) fn handle_hotkey_action(
             // no page is read until the capture is held past its threshold.
             context.begin();
             // The tone confirms the press at once; a chord or short tap
-            // retracts it. A released microphone confirms only once it opens.
-            if release.press {
-                feedback::prepare();
-            } else {
+            // retracts it. A released microphone confirms only once it
+            // delivers audio, and its output opens only then: opening a slow
+            // (Bluetooth) output while the microphone starts held back the
+            // microphone's first audio (#3127).
+            if !release.press {
                 feedback::play_provisional_start();
             }
             worker.prepare_paste();

@@ -13,10 +13,12 @@ use strings::TRANSLATIONS;
 
 mod agents;
 mod calls;
+mod chinese_output;
 mod cleanup;
 mod clipboard_phrase;
 mod clock;
 mod confirm_cancel;
+mod dictation_menu;
 mod failures;
 mod french;
 mod history;
@@ -25,7 +27,9 @@ mod hungarian;
 mod labs;
 mod last_session;
 mod meeting_audio_source;
+mod meeting_menu_bar_timer;
 mod meeting_mute;
+mod meeting_radar;
 mod meetings;
 mod menu;
 mod middle_mouse;
@@ -46,6 +50,7 @@ mod traditional_chinese;
 mod transcript_edits;
 mod turkish;
 mod voice_isolation;
+mod voice_remote;
 
 pub(crate) use clock::{clock_time, twelve_hour_clock};
 
@@ -417,7 +422,10 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         .chain(meetings::TRANSLATIONS)
         .chain(labs::TRANSLATIONS)
         .chain(meeting_audio_source::TRANSLATIONS)
+        .chain(meeting_menu_bar_timer::TRANSLATIONS)
+        .chain(dictation_menu::TRANSLATIONS)
         .chain(meeting_mute::TRANSLATIONS)
+        .chain(meeting_radar::TRANSLATIONS)
         .chain(confirm_cancel::TRANSLATIONS)
         .chain(middle_mouse::TRANSLATIONS)
         .chain(shortcut_paste::TRANSLATIONS)
@@ -433,6 +441,8 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         .chain(history::TRANSLATIONS)
         .chain(screenshots::TRANSLATIONS)
         .chain(routing::TRANSLATIONS)
+        .chain(chinese_output::TRANSLATIONS)
+        .chain(voice_remote::TRANSLATIONS)
 }
 
 #[cfg(test)]
@@ -729,6 +739,7 @@ mod tests {
         include_str!("../rune_ui/explainer.rs"),
         include_str!("../rune_ui/fun.rs"),
         include_str!("../rune_ui/general.rs"),
+        include_str!("../rune_ui/general/chinese.rs"),
         include_str!("../rune_ui/general/extra_shortcuts.rs"),
         include_str!("../rune_ui/general/page.rs"),
         include_str!("../rune_ui/find_popover.rs"),
@@ -753,7 +764,10 @@ mod tests {
         include_str!("../rune_ui/macos_host.rs"),
         include_str!("../rune_ui/meeting_capsules.rs"),
         include_str!("../rune_ui/meeting_capsules/call_ended.rs"),
+        include_str!("../rune_ui/meeting_capsules/panel.rs"),
+        include_str!("../rune_ui/meeting_capsules/radar.rs"),
         include_str!("../rune_ui/meetings.rs"),
+        include_str!("../rune_ui/meetings/radar_terms.rs"),
         include_str!("../rune_ui/meetings/selection.rs"),
         include_str!("../rune_ui/meetings/setup.rs"),
         include_str!("../rune_ui/models.rs"),
@@ -763,6 +777,8 @@ mod tests {
         include_str!("../rune_ui/model_import.rs"),
         include_str!("../rune_ui/modes.rs"),
         include_str!("../rune_ui/modes/neutral_voice.rs"),
+        include_str!("../rune_ui/modes/prompt_rewrite.rs"),
+        include_str!("../rune_ui/modes/short_rewrite.rs"),
         include_str!("../rune_ui/onboarding_kit/first_run.rs"),
         include_str!("../rune_ui/onboarding_kit/flows.rs"),
         include_str!("../rune_ui/onboarding_kit/game.rs"),
@@ -836,6 +852,8 @@ mod tests {
         include_str!("../windows/app.rs"),
         include_str!("../windows/rune.rs"),
         include_str!("../rune_hud.rs"),
+        include_str!("../rune_hud/hover_lock.rs"),
+        include_str!("../voice_remote/hud.rs"),
     ];
 
     /// The string literals passed to `tr`, `tr_fill`, and `tr_named`.

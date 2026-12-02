@@ -70,7 +70,7 @@ Each package carries `haas-build.json` (variant, channel, version, build); each 
 
 ## Verification
 
-Available tests cover protocol version validation, bounded parsing, PCM conversion, incomplete/mismatched responses, and lossless/bounded audio partitioning. The opt-in `haas_worker_transcribes_a_fixture_twice` test requires `HEX_HAAS_TEST_MODEL`, `HEX_HAAS_TEST_WAV`, and `HEX_SPEECH_CPP_EXE`.
+Available tests cover protocol version validation, bounded parsing, PCM conversion, incomplete/mismatched responses, and lossless/bounded audio partitioning. The opt-in `haas_worker_transcribes_a_fixture_twice` test requires `HEX_HAAS_TEST_MODEL`, `HEX_HAAS_TEST_WAV`, and `HEX_SPEECH_CPP_EXE`. The catalog and data-location checks include `haas_catalog_keeps_japanese_only_and_does_not_claim_wer_accuracy` and `haas_data_uses_the_standard_location_with_its_own_directory_name`, and the packaged build is checked by `scripts/test-haas-package.ps1`; their existence alone is not a passing run.
 
 Observed tests: the Hex binary's 578 default unit tests passed (13 opt-in/platform tests skipped). The explicit Haas fixture test also passed: two warm requests, cancellation with worker teardown, automatic recovery, and a roughly 46-second repeated fixture retaining all six occurrences of the reference phrase. Warm worker calls took 92 ms and 61 ms on this synthetic 7.6-second clip; this excludes microphone, model startup, text processing and paste.
 

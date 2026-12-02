@@ -8,6 +8,7 @@
 //! order on one thread, because a live stream holds the model's compute lease.
 
 use std::collections::VecDeque;
+mod pause_casing;
 mod pause_chunks;
 mod slot;
 mod streaming;
@@ -544,6 +545,7 @@ impl TranscriptionEngine {
                 selection: None,
                 backend: None,
                 streams: true,
+                model_streams: true,
             })),
             dictating: Arc::default(),
             next_stream: AtomicU64::new(0),
@@ -572,6 +574,7 @@ impl TranscriptionEngine {
             selection: Some(selection),
             backend: None,
             streams,
+            model_streams: true,
         };
         (engine, receiver)
     }
@@ -1351,19 +1354,10 @@ impl Worker {
             .and_then(|model| model.stream_options().cloned());
         let Some(options) = options else {
             let loaded = self.slot.model().is_some();
-            let model_streams = self
-                .slot
-                .model()
-                .and_then(|model| model.gguf_selection())
-                // An imported model's catalog entry says it can't stream, but
-                // its GGUF is only checked when it loads.
-                .filter(|selection| {
-                    !matches!(
-                        selection.model,
-                        crate::transcription::models::TranscriptionModelId::Custom(_)
-                    )
-                })
-                .map(|selection| crate::transcription::models::definition(selection.model).streams);
+            let model_streams = self.slot.model().and_then(|model| {
+                let selection = model.gguf_selection()?;
+                Some(slot::streams_somewhere(model, selection))
+            });
             match loaded {
                 true => tracing::info!(
                     stream = id,
@@ -3036,6 +3030,7 @@ mod tests {
                 selection: None,
                 backend: None,
                 streams: true,
+                model_streams: true,
             };
         }
 
@@ -3303,6 +3298,7 @@ mod tests {
             }),
             backend: None,
             streams: true,
+            model_streams: true,
         };
     }
 
@@ -3379,6 +3375,7 @@ mod tests {
             }),
             backend: None,
             streams: false,
+            model_streams: true,
         };
         assert_eq!(
             engine.stream_refusal(),
@@ -3393,13 +3390,14 @@ mod tests {
             }),
             backend: None,
             streams: false,
+            model_streams: false,
         };
         assert_eq!(
             engine.stream_refusal(),
             Some("the selected speech model doesn't stream")
         );
-        // An imported model's catalog entry says it can't stream, but its
-        // GGUF is only checked when it loads: blame the device instead.
+        // An imported model whose family streams, loaded where it can't:
+        // blame the device.
         *engine.held.lock().unwrap() = HeldState::Loaded {
             selection: Some(crate::transcription::models::TranscriptionSelection {
                 model: crate::transcription::models::TranscriptionModelId::Custom(
@@ -3410,12 +3408,31 @@ mod tests {
             }),
             backend: None,
             streams: false,
+            model_streams: true,
         };
         assert_eq!(
             engine.stream_refusal(),
             Some(
                 "the speech model isn't streaming on this device (a CPU, or a GPU that could not start streaming)"
             )
+        );
+        // An imported model whose family never streams, such as Qwen3-ASR,
+        // names the model rather than a healthy GPU (issue 3121).
+        *engine.held.lock().unwrap() = HeldState::Loaded {
+            selection: Some(crate::transcription::models::TranscriptionSelection {
+                model: crate::transcription::models::TranscriptionModelId::Custom(
+                    crate::transcription::models::CustomModelId::parse("custom-0123456789abcdef")
+                        .unwrap(),
+                ),
+                language: "en".into(),
+            }),
+            backend: None,
+            streams: false,
+            model_streams: false,
+        };
+        assert_eq!(
+            engine.stream_refusal(),
+            Some("the selected speech model doesn't stream")
         );
     }
 }
