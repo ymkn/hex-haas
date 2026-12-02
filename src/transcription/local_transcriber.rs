@@ -28,6 +28,17 @@ enum LocalSession {
 }
 
 impl LocalSession {
+    /// Whether the session can stream live text; the speech.cpp and
+    /// Cloud API backends never stream.
+    fn supports_streaming(&self) -> bool {
+        match self {
+            LocalSession::Gguf(session) => session.supports_streaming(),
+            #[cfg(target_os = "windows")]
+            LocalSession::SpeechCpp(_) => false,
+            LocalSession::CloudApi(_) => false,
+        }
+    }
+
     /// The live-stream geometry the GGUF session probe found; the
     /// speech.cpp and Cloud API backends never stream.
     fn stream_options(&self) -> Option<&transcribe_cpp::StreamOptions> {
