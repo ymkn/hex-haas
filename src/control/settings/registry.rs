@@ -992,9 +992,19 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: which source labs.meeting_audio_source records, as \"all\", {\"app\":{id,name}}, or {\"output\":{id,name}}; all by default",
     ),
     key(
+        "labs.meeting_shortcut",
+        Kind::Bool,
+        "Labs: meetings.hotkey starts a meeting recording when idle and stops the active one when recording",
+    ),
+    key(
         "meetings.enabled",
         Kind::Bool,
         "Meetings: call detection, recording, and transcripts",
+    ),
+    optional(
+        "meetings.hotkey",
+        Kind::Shortcut(HotkeySlot::Meeting),
+        "Labs: shortcut to start or stop recording a meeting (with meetings.enabled and labs.meeting_shortcut); none (the default) leaves it unbound",
     ),
     optional(
         "meetings.output_folder",
@@ -1197,7 +1207,17 @@ pub(super) const CAPTURE_KEYS: &[Key] = &[
     key(
         "capture.routing",
         Kind::Json,
-        "Where captures go among OpenCode sessions: Scrawl's router settings (autoSend, sites, apps, smartRouting, …) as a JSON object",
+        "Where captures go among OpenCode sessions: router settings (autoSend, sites, apps, smartRouting, …) as a JSON object",
+    ),
+    optional(
+        "capture.routing.agent_host",
+        Kind::Text,
+        "SSH host running OpenCode when sessions live on another computer; none uses this computer",
+    ),
+    optional(
+        "capture.routing.agent_opencode",
+        Kind::Text,
+        "The `opencode` command on `capture.routing.agent_host`; none uses direct HTTP over SSH (falling back to `opencode`)",
     ),
     key(
         "capture.show_overlays_in_recordings",
@@ -1245,6 +1265,7 @@ pub(super) const NEEDS: &[(&str, &str)] = &[
     ("meetings.calendar.", "calendar"),
     ("meetings.", "meetings"),
     ("labs.live_chapters", "meetings"),
+    ("labs.meeting_shortcut", "meetings"),
     ("labs.stop_any_call_recording", "meetings"),
     ("labs.meeting_microphone_mute", "meetings"),
     ("labs.meeting_radar", "meetings"),

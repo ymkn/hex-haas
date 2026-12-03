@@ -10,6 +10,7 @@ use color_eyre::eyre::eyre;
 
 use crate::app_settings::AppSettings;
 use crate::audio::linger::MicrophoneLinger;
+use crate::audio::silent_stream::reopen_silent_stream;
 use crate::audio::{CaptureInstant, RecoveringAudioInput, RecoveringAudioInputEvent};
 use crate::control::{PrintReply, PrintedTranscript};
 use crate::desktop::events::{
@@ -33,13 +34,11 @@ const UPDATE_INTERVAL: Duration = Duration::from_millis(20);
 mod gap;
 mod output;
 mod shortcuts;
-mod silence;
 mod typing;
 
 use gap::{ChunkStep, StreamClock, chunk_step};
 pub(crate) use output::DictationOutput;
 use shortcuts::{reregister, shortcuts};
-use silence::reopen_silent_stream;
 use typing::CaptureTyping;
 
 struct Job {
@@ -938,6 +937,9 @@ pub(crate) fn run(
                 {
                     crate::transcription::other_model::request();
                 }
+                HotkeyEvent::Meeting => {
+                    crate::meeting::toggle_from_shortcut();
+                }
                 HotkeyEvent::Cancel if capture.is_recording() => {
                     capture.cancel();
                     typing::cancel(&mut active_typing);
@@ -1187,6 +1189,9 @@ pub(crate) fn run(
                             commands.finish_hands_free(phrase);
                         }
                     }
+                }
+                if !service.is_active() && capture.take_limit_reached() {
+                    commands.finish_at_limit();
                 }
             }
             RecoveringAudioInputEvent::Timeout => {}

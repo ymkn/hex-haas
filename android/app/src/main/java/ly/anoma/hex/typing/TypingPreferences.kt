@@ -5,6 +5,7 @@ import java.security.MessageDigest
 import ly.anoma.hex.keyboard.HeldDeleteWords
 import ly.anoma.hex.keyboard.HoldDelay
 import ly.anoma.hex.keyboard.KeyClick
+import ly.anoma.hex.keyboard.KeyVibration
 import ly.anoma.hex.keyboard.KeyboardHeight
 import ly.anoma.hex.keyboard.KeyColor
 import ly.anoma.hex.speech.Spoken
@@ -62,6 +63,12 @@ internal class TypingPreferences(context: Context) {
     var keyboardTools: Boolean
         get() = prefs.getBoolean(KEYBOARD_TOOLS, false)
         set(value) { prefs.edit().putBoolean(KEYBOARD_TOOLS, value).apply() }
+    /** Labs › Keyboard › Keyboard tools between words: with Keyboard tools on, the tools take the strip's line after a
+     * sentence ends, and a key at the strip's start swaps next words for them ([ly.anoma.hex.keyboard.KeyboardTools],
+     * #3235). Off by default. */
+    var toolsBetweenWords: Boolean
+        get() = prefs.getBoolean(TOOLS_BETWEEN_WORDS, false)
+        set(value) { prefs.edit().putBoolean(TOOLS_BETWEEN_WORDS, value).apply() }
     /** Labs › Keyboard › Smart quotes: typographic ’ ‘ “ ” for the quote keys, suggestions and
      * dictation, off by default. */
     var smartQuotes: Boolean
@@ -139,6 +146,23 @@ internal class TypingPreferences(context: Context) {
     var adaptiveTouch: Boolean
         get() = prefs.getBoolean(ADAPTIVE_TOUCH, false)
         set(value) { prefs.edit().putBoolean(ADAPTIVE_TOUCH, value).apply() }
+    /** Labs › Keyboard › Looser fast taps: a tap that comes quickly after the last key is read with a wider spread
+     * ([FastTaps], #3232). Off by default. */
+    var fastTaps: Boolean
+        get() = prefs.getBoolean(FAST_TAPS, false)
+        set(value) { prefs.edit().putBoolean(FAST_TAPS, value).apply() }
+    /** How much wider Looser fast taps reads the fastest taps, as it tuned itself on this phone (0…0.8). */
+    var fastTapsGain: Double
+        get() = prefs.getFloat(FAST_TAPS_GAIN, FastTaps.START_GAIN.toFloat()).toDouble()
+        set(value) { prefs.edit().putFloat(FAST_TAPS_GAIN, value.toFloat()).apply() }
+    /** Forgets what Looser fast taps tuned: the gain starts again at [FastTaps.START_GAIN], and nothing is kept. */
+    fun forgetFastTapsGain() { prefs.edit().remove(FAST_TAPS_GAIN).apply() }
+    /** Labs › Keyboard › Letters over the space bar as spaces: several taps on the bottom row's lower half over the space
+     * bar in one word, and one ending it, read as the spaces the thumb missed ([SpatialDecoder.decide], #3233). Off by
+     * default. */
+    var letterSpaces: Boolean
+        get() = prefs.getBoolean(LETTER_SPACES, false)
+        set(value) { prefs.edit().putBoolean(LETTER_SPACES, value).apply() }
     /** Labs › Keyboard › Clipboard history: the last texts copied, kept on this phone and offered in the Hex menu
      * ([ly.anoma.hex.keyboard.ClipboardHistory]). Off by default; off, the clipboard is never read for it. */
     var clipboardHistory: Boolean
@@ -175,6 +199,18 @@ internal class TypingPreferences(context: Context) {
         set(value) { prefs.edit().putInt(KEY_CLICK_PERCENT, KeyClick.clamp(value)).apply() }
     /** The percent the keys click at, or null for the phone's own level (the lab off). */
     val clickPercent: Int? get() = if (keyClickVolume) keyClickPercent else null
+    /** Labs › Keyboard › Keypress vibration strength: typing taps at [keyVibrationPercent] of the vibrator's range
+     * instead of its default tap, on phones with amplitude control (#3319). Off by default. */
+    var keyVibration: Boolean
+        get() = prefs.getBoolean(KEY_VIBRATION, false)
+        set(value) { prefs.edit().putBoolean(KEY_VIBRATION, value).apply() }
+    /** Labs › Keyboard › Keypress vibration strength's slider, [KeyVibration.MIN]–[KeyVibration.MAX]%; kept while
+     * the lab is off. */
+    var keyVibrationPercent: Int
+        get() = KeyVibration.clamp(prefs.getInt(KEY_VIBRATION_PERCENT, KeyVibration.DEFAULT))
+        set(value) { prefs.edit().putInt(KEY_VIBRATION_PERCENT, KeyVibration.clamp(value)).apply() }
+    /** The percent typing taps play at, or null for the usual tap (the lab off). */
+    val vibrationPercent: Int? get() = if (keyVibration) keyVibrationPercent else null
     /** Labs › Keyboard › Voice-only mode: a "voice" subtype other keyboards switch to for dictation
      * alone, off by default. */
     var voiceOnly: Boolean
@@ -229,6 +265,7 @@ internal class TypingPreferences(context: Context) {
         const val EMOJI_SUGGESTIONS = "emojiSuggestions"
         const val EMOJI_SEARCH = "emojiSearch"
         const val KEYBOARD_TOOLS = "keyboardTools"
+        const val TOOLS_BETWEEN_WORDS = "toolsBetweenWords"
         const val SMART_QUOTES = "smartQuotes"
         const val SWIPE_DELETE_LETTERS = "swipeDeleteLetters"
         const val DELETE_WORDS = "deleteWords"
@@ -243,6 +280,9 @@ internal class TypingPreferences(context: Context) {
         const val COMPACT_GERMAN = "compactGerman"
         const val LEARN_WORDS = "learnWords"
         const val ADAPTIVE_TOUCH = "adaptiveTouch"
+        const val FAST_TAPS = "fastTaps"
+        const val FAST_TAPS_GAIN = "fastTapsGain"
+        const val LETTER_SPACES = "letterSpaces"
         const val USE_IMPORTED_WORDS = "importedWords"
         /** A counter [ImportedWords] bumps whenever the imported list changes, so the keyboard reads it again. */
         const val IMPORTED_WORDS = "importedWordsRevision"
@@ -259,6 +299,8 @@ internal class TypingPreferences(context: Context) {
         const val VOLUME_IN_MENU = "volumeInMenu"
         const val KEY_CLICK_VOLUME = "keyClickVolume"
         const val KEY_CLICK_PERCENT = "keyClickPercent"
+        const val KEY_VIBRATION = "keyVibration"
+        const val KEY_VIBRATION_PERCENT = "keyVibrationPercent"
         const val KEY_COLORS = "keyColors"
         const val KEY_COLOR = "keyColor"
         const val TEST_KEYBOARD_ON_HOME = "testKeyboardOnHome"

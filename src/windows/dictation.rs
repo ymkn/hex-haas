@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use color_eyre::eyre::{Result, eyre};
 
 use crate::audio::linger::MicrophoneLinger;
+use crate::audio::silent_stream::reopen_silent_stream;
 use crate::audio::{CaptureInstant, RecoveringAudioInput, RecoveringAudioInputEvent};
 use crate::continuation::InputActivity;
 use crate::control::{CaptureAction, PrintReply, PrintedTranscript};
@@ -120,6 +121,8 @@ pub struct WindowsDictationConfig {
     pub second_dictation_hotkey: Option<WindowsHotkey>,
     /// Labs › Model switch shortcut, while the lab is on and it is bound.
     pub model_switch_hotkey: Option<WindowsHotkey>,
+    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
+    pub meeting_hotkey: Option<WindowsHotkey>,
     /// The Annotate key, while Annotate is on.
     pub annotate_hotkey: Option<WindowsHotkey>,
     /// Toggle mode's cancel shortcut; none in Hold mode.
@@ -184,6 +187,7 @@ impl WindowsDictationConfig {
             model_switch_hotkey: settings
                 .active_model_switch_hotkey()
                 .map(WindowsHotkey::from),
+            meeting_hotkey: settings.active_meeting_hotkey().map(WindowsHotkey::from),
             annotate_hotkey: settings
                 .capture_on()
                 .then(|| WindowsHotkey::from(&settings.capture.hotkey)),
@@ -548,6 +552,20 @@ pub fn run(
                 stop_phrase,
                 return_to,
             )?;
+            if submitted.digital_silence
+                && reopen_silent_stream(
+                    &mut input,
+                    release_while_idle,
+                    &mut linger,
+                    crate::audio::linger::window(),
+                )
+            {
+                // Recovery blocks audio until a reopened stream arrives, so a
+                // press waits for it rather than start on the dead stream.
+                timeline.restart();
+                audio_ready = false;
+            }
+            let submitted = submitted.job;
             if submitted {
                 next_job_id += 1;
                 job_ids.push_back(next_job_id);
@@ -831,6 +849,9 @@ pub fn run(
                 HotkeyAction::ModelSwitch if phase.is_idle() && !service.is_active() => {
                     crate::transcription::other_model::request();
                 }
+                HotkeyAction::Meeting => {
+                    crate::meeting::toggle_from_shortcut();
+                }
                 HotkeyAction::PasteLast if phase.is_idle() => {
                     submit_paste_last(
                         &jobs,
@@ -1045,6 +1066,9 @@ pub fn run(
                         {
                             hotkey.finish_hands_free(phrase);
                         }
+                    }
+                    if capture.take_limit_reached() {
+                        hotkey.finish_at_limit();
                     }
                 }
             }
