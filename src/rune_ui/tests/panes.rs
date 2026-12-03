@@ -1901,15 +1901,14 @@ fn deleting_a_meeting_takes_the_menu_then_a_confirmation() {
 }
 
 #[test]
-fn deleting_transcript_lines_needs_the_lab_a_selection_and_a_confirmation() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
+fn deleting_transcript_lines_needs_a_selection_and_a_confirmation() {
+    let live = runtime("meetings-recording", true, PANE_SIZE);
     assert!(
-        rt.find("meeting-select-lines").is_none(),
-        "the lab is off: no selection UI"
+        live.find("meeting-select-lines").is_none(),
+        "an active recording offers no line deletion"
     );
 
-    rt.state.settings.labs.transcript_edits = true;
-    refresh(&mut rt);
+    let mut rt = runtime("meetings", true, PANE_SIZE);
     tap(&mut rt, "meeting-select-lines");
     assert!(rt.state.meetings.selection.active());
     assert!(texts(&rt).iter().any(|text| text == "0 lines selected"));
@@ -1957,8 +1956,6 @@ fn deleting_transcript_lines_needs_the_lab_a_selection_and_a_confirmation() {
 #[test]
 fn the_selection_bar_only_warns_about_notes_that_exist() {
     let mut rt = runtime("meetings", true, PANE_SIZE);
-    rt.state.settings.labs.transcript_edits = true;
-    refresh(&mut rt);
     let warns = |rt: &Runtime<Ui>| {
         texts(rt)
             .iter()
@@ -1975,10 +1972,52 @@ fn the_selection_bar_only_warns_about_notes_that_exist() {
     tap(&mut rt, "meeting-select-lines");
     assert!(!warns(&rt));
 
-    // Turning the lab off takes the selection away with it.
-    rt.state.settings.labs.transcript_edits = false;
-    refresh(&mut rt);
+    // Selecting a meeting that is still recording takes the selection away.
+    tap(&mut rt, "meeting-preview-live");
     assert!(!rt.state.meetings.selection.active());
+}
+
+#[test]
+fn graduated_meeting_settings_and_import_follow_each_os() {
+    for (scene, speaker_names, import) in [
+        ("mac-settings", true, true),
+        ("windows-settings", true, false),
+        ("portal", false, false),
+    ] {
+        let mut rt = runtime(scene, true, (980.0, 2600.0));
+        rt.state.settings.meetings.enabled = true;
+        rt.state.pane = Pane::Meetings;
+        rt.state.meetings.view = super::super::meetings::View::Settings;
+        refresh(&mut rt);
+        assert_eq!(
+            rt.find("meeting-speaker-names").is_some(),
+            speaker_names,
+            "{scene}: speaker-names"
+        );
+        assert!(
+            rt.find("meeting-live-chapters").is_some(),
+            "{scene}: live-chapters"
+        );
+        assert!(rt.state.settings.meetings.speaker_names);
+        assert!(rt.state.settings.meetings.live_chapters);
+        if speaker_names {
+            tap(&mut rt, "meeting-speaker-names");
+            assert!(!rt.state.settings.meetings.speaker_names);
+        }
+        tap(&mut rt, "meeting-live-chapters");
+        assert!(!rt.state.settings.meetings.live_chapters);
+
+        // Without an active recording, macOS offers Import audio… beside Start recording.
+        rt.state.meetings = super::super::meetings::MeetingsPane::fixture();
+        rt.state.meetings.meetings.retain(|m| !m.status.is_active());
+        rt.state.meetings.view = super::super::meetings::View::Recordings;
+        refresh(&mut rt);
+        assert_eq!(
+            rt.find("import-meeting").is_some(),
+            import,
+            "{scene}: import-meeting"
+        );
+    }
 }
 
 #[test]
@@ -2693,6 +2732,10 @@ fn labs_lists_every_toggle_off_by_default() {
         "lab-learn-from-corrections",
         "lab-clean-up-what-i-say",
         "lab-clean-up-what-i-say-v2",
+        "lab-live-chapters",
+        "lab-meeting-import",
+        "lab-transcript-edits",
+        "lab-meeting-speaker-names",
     ] {
         assert!(rt.find(graduated).is_none(), "{graduated} graduated");
     }
@@ -2700,7 +2743,7 @@ fn labs_lists_every_toggle_off_by_default() {
     for (row, on) in [
         ("lab-voice-filter", settings.experimental.hex_microphone),
         ("lab-live-text", settings.labs.live_text),
-        ("lab-live-chapters", settings.labs.live_chapters),
+        ("lab-meeting-shortcut", settings.labs.meeting_shortcut),
         ("lab-vocabulary-files", settings.labs.vocabulary_files),
         ("lab-cursor-context", settings.labs.cursor_context),
         ("lab-return-to-app", settings.labs.return_to_app),
@@ -3553,10 +3596,26 @@ fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
     crate::screenshots::clear_save_error();
 
     let mut rt = runtime("mac-labs-screenshots", true, (980.0, 4000.0));
+    assert_eq!(rt.state.settings.screenshots.folder, None);
     let shown = element(&rt, "choose-screenshot-folder")
         .label
         .unwrap_or_default();
-    assert!(!shown.is_empty(), "the row shows the saves folder");
+    assert_eq!(
+        shown, "~/Pictures/Hex",
+        "the default folder is ~/Pictures/Hex, never Desktop"
+    );
+    let open_node = crate::rune_ui::accessibility_tests::node(&rt, "open-screenshot-folder");
+    assert_eq!(open_node["role"], "button");
+    assert_eq!(open_node["name"], "Open folder");
+    let card = element(&rt, "lab-card-screenshots").rect;
+    let chooser_rect = element(&rt, "choose-screenshot-folder").rect;
+    let open_rect = element(&rt, "open-screenshot-folder").rect;
+    assert_eq!(
+        chooser_rect[1], open_rect[1],
+        "Open folder sits beside the folder picker on one line"
+    );
+    assert!(chooser_rect[0] + chooser_rect[2] <= open_rect[0]);
+    assert!(open_rect[0] + open_rect[2] <= card[0] + card[2]);
 
     let home = crate::app_paths::home_dir().expect("a home folder");
     let picked = home.join("Pictures/Hex Shots");
@@ -3622,6 +3681,54 @@ fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
     );
 
     crate::screenshots::clear_save_error();
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn open_screenshots_folder_creates_missing_folder_and_reports_errors() {
+    use crate::rune_ui::labs::screenshots::apply_chosen_folder;
+
+    let root = std::env::temp_dir().join(format!(
+        "hex-open-screenshots-folder-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    let target = root.join("Pictures").join("Hex");
+
+    let mut rt = runtime("mac-labs-screenshots", true, (860.0, 4000.0));
+    let card = element(&rt, "lab-card-screenshots").rect;
+    let open_rect = element(&rt, "open-screenshot-folder").rect;
+    assert!(
+        open_rect[0] + open_rect[2] <= card[0] + card[2],
+        "Open folder stays inside the card at the 860 px minimum window width: {open_rect:?} vs {card:?}"
+    );
+
+    rt.update(|ui, _| {
+        assert!(apply_chosen_folder(ui, Ok(Some(target.clone()))));
+    });
+    settle(&mut rt);
+    assert!(!target.exists());
+
+    tap(&mut rt, "open-screenshot-folder");
+    assert!(
+        target.is_dir(),
+        "Open folder creates the directory on demand"
+    );
+    assert_eq!(rt.state.screenshot_folder.opened, Some(target.clone()));
+    assert!(rt.find("screenshot-folder-error").is_none());
+
+    // A file blocking the path surfaces the error note on the card.
+    let blocked = root.join("blocked");
+    std::fs::write(&blocked, b"file").unwrap();
+    let impossible = blocked.join("Hex");
+    rt.update(|ui, _| {
+        assert!(apply_chosen_folder(ui, Ok(Some(impossible))));
+    });
+    settle(&mut rt);
+    tap(&mut rt, "open-screenshot-folder");
+    assert!(rt.find("screenshot-folder-error").is_some());
+
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// Each OS shows only its labs, and a group with none of them hides.

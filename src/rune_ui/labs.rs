@@ -683,8 +683,8 @@ fn rows(ui: &Ui) -> Vec<Row> {
         }
     }
     rows.push(row(Feature::Appearance, Some(&PANEL)));
+    rows.push(row(Feature::ClassicIndicator, Some(&WAVE)));
     if caps.meetings {
-        rows.push(row(Feature::LiveChapters, None));
         rows.push(row(Feature::MeetingShortcut, Some(&KEYBOARD)));
         rows.push(row(Feature::MeetingAudioSource, None));
         rows.push(row(Feature::StopAnyCallRecording, None));
@@ -692,11 +692,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
         if cfg!(target_os = "macos") {
             rows.push(row(Feature::MeetingMicrophoneMute, None));
             rows.push(row(Feature::MeetingRadar, None));
-        }
-        // macOS's Accessibility client and Windows's UI Automation reader
-        // read the call app's window.
-        if cfg!(any(target_os = "macos", target_os = "windows")) {
-            rows.push(row(Feature::MeetingSpeakerNames, None));
         }
         // macOS's status item shows the elapsed time beside the mark.
         if cfg!(target_os = "macos") {
@@ -709,15 +704,15 @@ fn rows(ui: &Ui) -> Vec<Row> {
             // macOS's Meetings settings draw the Calendars row's bulk button.
             rows.push(row(Feature::CalendarSelectAll, Some(&CALENDAR)));
         }
-        if Feature::MeetingImport.on_this_os() {
-            rows.push(row(Feature::MeetingImport, None));
+        // Windows' UI Automation reader finds the Google Meet app's window.
+        if caps.os == super::platform::Os::Windows && caps.meeting_speaker_names {
+            rows.push(row(Feature::MeetAppSpeakerNames, None));
         }
         // macOS and Windows place a capsule on a native display; a native
         // Wayland capsule has no display to measure at all.
         if Feature::MeetingIndicatorDisplay.on_this_os() {
             rows.push(row(Feature::MeetingIndicatorDisplay, None));
         }
-        rows.push(row(Feature::TranscriptEdits, None));
     }
     rows.push(row(Feature::VocabularyFiles, Some(&BOOK)));
     // macOS's menu-bar menu offers it, right under Speech Model.
@@ -803,6 +798,9 @@ fn rows(ui: &Ui) -> Vec<Row> {
             // The screenshot cards' own poll closes a card left alone.
             #[cfg(hex_capture)]
             rows.push(row(Feature::ScreenshotAutoClose, Some(&CAMERA)));
+            // One capture bar in the picker, Shift to annotate, and a Trash target for cards.
+            #[cfg(hex_capture)]
+            rows.push(row(Feature::UnifiedCapture, Some(&CAMERA)));
             // macOS 27's SCClipBufferingOutput keeps a rolling 15 s display ring in replayd.
             #[cfg(hex_capture)]
             if Feature::AnnotateReplay.on_this_os() {
@@ -1070,7 +1068,6 @@ fn row_key(lab: Lab) -> &'static str {
         Feature::FasterLiveText => "lab-faster-live-text",
         Feature::FailureNotices => "lab-failure-notices",
         Feature::LiveTyping => "lab-live-typing",
-        Feature::LiveChapters => "lab-live-chapters",
         Feature::TerminalPaste => "lab-terminal-paste",
         Feature::KeyboardModelSwitching => "lab-keyboard-model-switching",
         Feature::ModelSwitchShortcut => "lab-model-switch-shortcut",
@@ -1132,8 +1129,6 @@ fn row_key(lab: Lab) -> &'static str {
         Feature::AnnotateLastSession => "lab-annotate-last-session",
         Feature::AnnotateRepeatSend => "lab-annotate-repeat-send",
         Feature::AnnotateArrowSuggestions => "lab-annotate-arrow-suggestions",
-        Feature::MeetingImport => "lab-meeting-import",
-        Feature::TranscriptEdits => "lab-transcript-edits",
         Feature::OpenCodeInWsl => "lab-opencode-in-wsl",
         Feature::YoloMode => "lab-yolo-mode",
         Feature::ApiProcessing => "lab-api-processing",
@@ -1161,7 +1156,6 @@ fn row_key(lab: Lab) -> &'static str {
         Feature::MeetingIndicatorDisplay => "lab-meeting-indicator-display",
         Feature::MeetingAudioSource => "lab-meeting-audio-source",
         Feature::MiddleMouseDictation => "lab-middle-mouse-dictation",
-        Feature::MeetingSpeakerNames => "lab-meeting-speaker-names",
         Feature::ScreenshotAutoClose => "lab-screenshot-auto-close",
         Feature::HideMeetingMenuBarTimer => "lab-hide-meeting-menu-bar-timer",
         Feature::DictationMenu => "lab-dictation-menu",
@@ -1169,6 +1163,9 @@ fn row_key(lab: Lab) -> &'static str {
         Feature::VoiceRemote => "lab-voice-remote",
         Feature::MeetingRadar => "lab-meeting-radar",
         Feature::MeetingShortcut => "lab-meeting-shortcut",
+        Feature::UnifiedCapture => "lab-unified-capture",
+        Feature::ClassicIndicator => "lab-classic-indicator",
+        Feature::MeetAppSpeakerNames => "lab-meet-app-speaker-names",
     }
 }
 

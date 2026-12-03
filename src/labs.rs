@@ -423,7 +423,8 @@ pub fn log_launch() {
         live_text = live_text(),
         failure_notices = failure_notices(),
         live_typing = live_typing(),
-        live_chapters = live_chapters(),
+        live_chapters = crate::app_settings::meeting_live_chapters(),
+        speaker_names = crate::app_settings::meeting_speaker_names(),
         typed_text = typed_text(),
         clean_up_what_i_say = crate::app_settings::clean_up_what_i_say(),
         screen_vocabulary = crate::app_settings::screen_vocabulary(),
@@ -463,6 +464,10 @@ mod tests {
             "clean-up-what-i-say-v2",
             "screen-vocabulary",
             "learn-from-corrections",
+            "speaker-names",
+            "live-chapters",
+            "transcript-edits",
+            "meeting-import",
         ] {
             let error = resolve(name, |_| true).unwrap_err().to_string();
             assert!(error.contains("graduated"), "{name}: {error}");
@@ -640,24 +645,6 @@ mod tests {
     }
 
     #[test]
-    fn the_speaker_names_lab_is_a_macos_and_windows_meetings_lab_off_by_default() {
-        let feature = Feature::MeetingSpeakerNames;
-        assert_eq!(feature.name(), "speaker-names");
-        assert_eq!(feature.settings_key(), "labs.meeting_speaker_names");
-        assert_eq!(feature.title(), "Speaker names");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows]);
-        assert_eq!(feature.added(), 20261127);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(
-            feature.on_this_os(),
-            cfg!(any(target_os = "macos", target_os = "windows"))
-        );
-        assert_eq!(Feature::from_name("speaker-names"), Some(feature));
-    }
-
-    #[test]
     fn the_hide_meeting_menu_bar_timer_lab_is_a_macos_meetings_lab_off_by_default() {
         let feature = Feature::HideMeetingMenuBarTimer;
         assert_eq!(feature.name(), "hide-meeting-menu-bar-timer");
@@ -804,6 +791,40 @@ mod tests {
     }
 
     #[test]
+    fn the_meet_app_speaker_names_lab_is_a_windows_meetings_lab_off_by_default() {
+        let feature = Feature::MeetAppSpeakerNames;
+        assert_eq!(feature.name(), "meet-app-speaker-names");
+        assert_eq!(feature.settings_key(), "labs.meet_app_speaker_names");
+        assert_eq!(feature.title(), "Google Meet speaker names");
+        assert_eq!(feature.group(), Group::Meetings);
+        assert_eq!(feature.audience(), Audience::Everyone);
+        assert_eq!(feature.oses(), &[Os::Windows]);
+        assert_eq!(feature.added(), 20261203);
+        assert!(!feature.on(&AppSettings::default()));
+        assert_eq!(feature.on_this_os(), cfg!(target_os = "windows"));
+        assert_eq!(Feature::from_name("meet-app-speaker-names"), Some(feature));
+    }
+
+    #[test]
+    fn the_classic_indicator_lab_ships_on_every_os_and_is_off_by_default() {
+        let feature = Feature::ClassicIndicator;
+        assert_eq!(feature.settings_key(), "labs.classic_indicator");
+        assert_eq!(feature.name(), "classic-indicator");
+        assert_eq!(feature.title(), "Classic indicator");
+        assert_eq!(feature.group(), Group::Dictation);
+        assert_eq!(feature.audience(), Audience::Everyone);
+        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
+        assert_eq!(feature.added(), 20261202);
+        assert!(!feature.on(&AppSettings::default()));
+        assert!(feature.on_this_os());
+        assert_eq!(Feature::from_name("classic-indicator"), Some(feature));
+        assert_eq!(
+            Feature::for_settings_key("labs.classic_indicator"),
+            Some(feature)
+        );
+    }
+
+    #[test]
     fn the_meeting_shortcut_lab_ships_on_every_os_and_owns_meetings_hotkey() {
         let feature = Feature::MeetingShortcut;
         assert_eq!(feature.settings_key(), "labs.meeting_shortcut");
@@ -879,15 +900,6 @@ mod tests {
             cfg!(target_os = "windows")
         );
         assert_eq!(bank.is_on(Feature::TypedText), cfg!(target_os = "linux"));
-    }
-
-    #[test]
-    fn live_chapters_ships_on_every_os() {
-        assert_eq!(
-            Feature::LiveChapters.oses(),
-            &[Os::Macos, Os::Windows, Os::Linux]
-        );
-        assert!(Feature::LiveChapters.on_this_os());
     }
 
     #[test]

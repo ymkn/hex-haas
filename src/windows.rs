@@ -7,6 +7,7 @@ pub(crate) mod haas_upgrade;
 pub(crate) mod input;
 pub(crate) mod login_item;
 pub(crate) mod paste;
+pub(crate) mod raw_input;
 pub(crate) mod rune;
 pub(crate) mod vulkan;
 

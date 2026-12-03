@@ -1,7 +1,7 @@
 //! The reader, running: one thread beside one recording, plus the floor-handoff
 //! transition detector shared by live rolling chunks and offline WAV rebuilds.
 //!
-//! [`SpeakerReader::start`] is the gate. With Labs › Speaker names off, or
+//! [`SpeakerReader::start`] is the gate. With `meetings.speaker_names` off, or
 //! a call in an app Hex has no adapter for, there is no thread: nothing is
 //! read through Accessibility and no app is asked for its web tree. With a
 //! reader started, turning the lab off ends it at its next look.
@@ -160,7 +160,7 @@ mod live {
     use super::super::registry::tile_predicate;
     #[cfg(target_os = "windows")]
     use super::super::registry::uia_anchor;
-    use super::super::registry::{CallApp, adapter_for};
+    use super::super::registry::{CallApp, call_app_in};
     use super::FloorTransitionTracker;
     use crate::accessibility::tree::{Budgets, Snapshot};
     #[cfg(target_os = "windows")]
@@ -197,7 +197,7 @@ mod live {
 
     impl SpeakerReader {
         /// Starts reading the call app of a recording into `directory`, when
-        /// Labs › Speaker names is on and Hex can read the app. `application`
+        /// `meetings.speaker_names` is on and Hex can read the app. `application`
         /// is the call's canonical bundle id, or nothing for a recording that
         /// knows of no call app. `capture` is the recording's clock, and
         /// `first_audio` when on it the first audio arrived, in microseconds
@@ -216,7 +216,7 @@ mod live {
                 capture,
                 first_audio,
                 transitions,
-                crate::labs::meeting_speaker_names,
+                crate::app_settings::meeting_speaker_names,
             )
         }
 
@@ -244,15 +244,23 @@ mod live {
             };
             let directory = directory.to_path_buf();
             Self::spawn(clock, move |mut clock| {
-                let Some((bundle_id, adapter)) =
-                    call.or_else(|| call_on_the_microphone(&mut clock))
+                let Some(Readable {
+                    bundle_id,
+                    app,
+                    adapter,
+                }) = call.or_else(|| call_on_the_microphone(&mut clock))
                 else {
                     return;
                 };
+                // The Google Meet app is read for as long as its own lab is
+                // on too: turning it off ends the reader at its next look.
+                if matches!(app, CallApp::Site(_)) {
+                    clock.reading = reading_the_meet_app;
+                }
                 let _ = model::installed_or_kick_background();
                 #[cfg(target_os = "macos")]
                 let (pace_ms, mut windows) = {
-                    let tiles = tile_predicate(CallApp::Bundle(bundle_id));
+                    let tiles = tile_predicate(app);
                     let pace_ms = if tiles.is_some() {
                         LIVE_LEAF_POLL_MS
                     } else {
@@ -265,10 +273,10 @@ mod live {
                 };
                 #[cfg(target_os = "windows")]
                 let (pace_ms, mut windows) = {
-                    let Some(anchor) = uia_anchor(CallApp::Bundle(bundle_id)) else {
+                    let Some(find) = uia_anchor(app) else {
                         return;
                     };
-                    (POLL_MS, AppWindows::of_web_app(bundle_id, anchor, LOOK))
+                    (POLL_MS, AppWindows::of_web_app(bundle_id, find, LOOK))
                 };
                 read_every(
                     pace_ms,
@@ -311,17 +319,38 @@ mod live {
         }
     }
 
-    /// The call app with this bundle id, when Hex has an adapter for it.
-    pub(super) fn readable(bundle_id: &str) -> Option<(&'static str, &'static dyn CallAppAdapter)> {
+    /// A call app Hex can read: the app whose windows are read (by its
+    /// canonical bundle id), the call app they show, and its adapter.
+    pub(super) struct Readable {
+        pub(super) bundle_id: &'static str,
+        pub(super) app: CallApp<'static>,
+        pub(super) adapter: &'static dyn CallAppAdapter,
+    }
+
+    /// The call app read while the app with this bundle id holds the
+    /// microphone, when Hex has an adapter for it. A browser is read as the
+    /// Google Meet app it may have installed only on Windows, while Labs ›
+    /// Google Meet speaker names is on.
+    pub(super) fn readable(bundle_id: &str) -> Option<Readable> {
         let bundle_id = crate::microphone_activity::canonical_bundle_id_for(bundle_id, None)?;
-        Some((bundle_id, adapter_for(CallApp::Bundle(bundle_id))?))
+        let meet_app = cfg!(target_os = "windows") && crate::labs::meet_app_speaker_names();
+        let (app, adapter) = call_app_in(bundle_id, meet_app)?;
+        Some(Readable {
+            bundle_id,
+            app,
+            adapter,
+        })
+    }
+
+    /// Whether the Google Meet app may still be read: Speaker names and the
+    /// Google Meet app's own lab both on.
+    fn reading_the_meet_app() -> bool {
+        crate::app_settings::meeting_speaker_names() && crate::labs::meet_app_speaker_names()
     }
 
     /// Waits for a call app Hex can read to hold the microphone. Nothing when
     /// the recording stops first.
-    fn call_on_the_microphone(
-        clock: &mut Clock,
-    ) -> Option<(&'static str, &'static dyn CallAppAdapter)> {
+    fn call_on_the_microphone(clock: &mut Clock) -> Option<Readable> {
         loop {
             let applications =
                 crate::microphone_activity::active_microphone_applications().unwrap_or_default();
