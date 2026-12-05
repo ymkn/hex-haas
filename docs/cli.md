@@ -227,6 +227,10 @@ already on `fpath`.
 OS; `hex models` is an alias for `hex model`. An import's id is `custom-` and
 the first 16 hex digits of its SHA-256, and every model command takes it. One
 that is missing or changed answers `model-unavailable` with the reason.
+An import offers the languages its `general.languages` declares (`nb` is
+Norwegian Bokmål); a Parakeet whose header carries a language prompt
+(`stt.parakeet.prompt.dictionary.locales`) is given the selected language.
+Importing the same file again rereads what its header declares.
 `model list` also looks in the Hugging Face cache and says where each model
 comes from (`download`, `hex`, `imported`, or `found: owner/name@abcdef1`); a
 compatible file there that isn't a catalog model is listed as `custom-<first 16
@@ -353,6 +357,13 @@ stop asked while it is still starting — so until then `meeting.state` reads
 recording" or "already starting". Once `meeting.state` is `transcribing`,
 `record` is refused the same way, naming the transcription; only `idle`
 starts a new recording.
+
+`meetings stop --id <id>` (`meeting-stop` with `"id"`) stops only that
+meeting, the id `meeting.id` in `hex status --json` and `hex meetings list
+--json` print: a different meeting recording, or one still starting (it has no
+id yet), is left running and the stop answers `meeting-mismatch` (exit 1), so a
+caller's late stop never ends the next meeting. Without `--id` it stops
+whatever is recording, as before.
 
 `meetings delete <id>` is the Meetings pane's Delete, carried out by the
 running Hex on every OS: it moves the meeting's exported Markdown, any
@@ -513,7 +524,7 @@ dictation {action, print?, raw?}                 action: start | stop | toggle |
                                                  print (start and stop) answers `transcript`
 paste-last
 typed-text
-meeting-record {title?} | meeting-stop | meeting-copy-last | meeting-delete {id}
+meeting-record {title?} | meeting-stop {id?} | meeting-copy-last | meeting-delete {id}
 settings-get {key?} | settings-set {key, value} | settings-apply {values}
 model-list | model-use {model, language?} | model-switch {model, language?} | model-install {model, language?} | model-cancel
 window-show {pane?} | window-hide | screenshot {action?}
@@ -570,7 +581,8 @@ recording", "The window isn't open"). Setting `kind` is one of `bool`,
   "app_version": "2.3.1", "pid": 31708, "memory_footprint_bytes": 412000000,
   "listener": {"running": true, "status": "Listening"},
   "capture": {"state": "idle", "recording": null, "pending_jobs": 0},
-  "meeting": {"state": "recording", "title": "Design sync", "elapsed_seconds": 723},
+  "meeting": {"state": "recording", "id": "1790000500000-1002", "title": "Design sync",
+              "elapsed_seconds": 723},
   "model": {"id": "parakeet_v3", "name": "…", "language": "en", "installed": true,
             "preparing": null, "downloaded_bytes": 0, "error": null,
             "backend": {"kind": "vulkan", "device": "AMD Radeon RX 9060 XT",
@@ -596,6 +608,11 @@ meeting.state       idle | starting | recording | stopping | transcribing
                     (stopping: stop was asked and the recorder is finishing that
                     meeting, or the one it was still starting; a new recording
                     can start once it reads idle)
+meeting.id          the recording's meeting id while recording or stopping (and, with Labs ›
+                    Meeting events for other apps on, while transcribing), else null;
+                    older Hex omits it
+meeting.transcription  {"transcribed_ms", "total_ms"} while transcribing with Labs › Meeting
+                    status in the API on and audio left to read; absent otherwise
 model               the saved selection; installed is about that model
 model.backend       {"kind", "device", "crash_fallback"} for the model actually loaded, or null before a
                     load and once it unloads; kind is cpu, vulkan, cuda, rocm, metal, or another backend's
@@ -628,6 +645,8 @@ confirmation-required  clears history; pass --yes
 shortcut-in-use        another Hex shortcut already uses that binding
 not-found              no such capture (or no readable supported annotation manifest), or no meeting with that id
 meeting-recording      deleting a meeting that is still recording
+meeting-mismatch       `meeting-stop` named an id, but another meeting (or one still
+                       starting) is recording; it keeps recording
 meeting-transcribing   deleting a meeting that is still transcribing
 meeting-notes          deleting a meeting while Hex writes its notes
 meeting-final-pending  deleting a meeting that is waiting for its final transcript
