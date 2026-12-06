@@ -55,6 +55,8 @@ pub(crate) enum ControllerCommand {
     /// offered again once its app releases and retakes the microphone.
     OfferTimedOut(OfferId),
     Stop,
+    /// Stop only the recording of meeting `id` (`hex meetings stop --id`).
+    StopMeeting(String),
     /// Labs › Meeting shortcut: start a manual meeting when idle, or stop the
     /// active recording.
     Toggle,
@@ -170,6 +172,9 @@ pub(crate) enum ControllerEvent {
 }
 
 struct ActiveRecording {
+    /// The meeting's id once capture reports it started; `None` while the
+    /// recording is still starting.
+    id: Option<String>,
     title: String,
     application: Option<String>,
     app_label: String,
@@ -228,6 +233,10 @@ pub enum MeetingMenuState {
     },
     Recording {
         started: Instant,
+        /// When it started, in Unix epoch milliseconds, read once so every
+        /// `hex status` names the same instant (Labs › Meeting status in
+        /// the API).
+        started_at_ms: u64,
         id: String,
         title: String,
         /// Live chapters, for Copy Section (Labs).
@@ -248,6 +257,22 @@ pub enum MeetingMenuState {
 }
 
 impl MeetingMenuState {
+    /// A recording that starts now, as `RecordingStarted` leaves it.
+    pub(crate) fn recording_started(id: String, title: String) -> Self {
+        let started_at_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX));
+        Self::Recording {
+            started: Instant::now(),
+            started_at_ms,
+            id,
+            title,
+            chapters: Vec::new(),
+            warning: None,
+            stopping: false,
+        }
+    }
+
     /// Sets the recording's microphone warning; other states have none.
     pub(crate) fn source_warning(&mut self, warning: Option<TrackWarning>) {
         if let Self::Recording { warning: shown, .. } = self {
@@ -321,6 +346,7 @@ pub(crate) fn controller_loop(
                     ControllerCommand::Record(MeetingCandidate::manual_titled(title), None)
                 }
                 MeetingRequest::Stop => ControllerCommand::Stop,
+                MeetingRequest::StopMeeting { id } => ControllerCommand::StopMeeting(id),
                 MeetingRequest::Toggle => ControllerCommand::Toggle,
                 MeetingRequest::Summarize(id) => ControllerCommand::Summarize(id),
                 MeetingRequest::Import(path) => ControllerCommand::Import(path),
@@ -614,6 +640,17 @@ fn handle_command(
                 active.end(detector, events);
             }
         }
+        ControllerCommand::StopMeeting(expected) => match recording.as_ref() {
+            Some(active) if active.id.as_deref() == Some(expected.as_str()) => {
+                active.end(detector, events);
+            }
+            Some(active) => tracing::info!(
+                expected,
+                recording = active.id.as_deref().unwrap_or("starting"),
+                "ignored a stop for a meeting that is no longer recording"
+            ),
+            None => {}
+        },
         ControllerCommand::Toggle if !enabled || !crate::labs::meeting_shortcut() => {}
         ControllerCommand::Toggle => match recording.as_ref() {
             Some(active) => active.end(detector, events),
@@ -992,6 +1029,7 @@ fn start_recording(
     });
     let _ = events.send(ControllerEvent::Starting(offer));
     *recording = Some(ActiveRecording {
+        id: None,
         title: start.title,
         application,
         app_label,
@@ -1021,6 +1059,7 @@ fn poll_recording(
             match update {
                 meeting::RecordingUpdate::Started { id, title } => {
                     active.reported_started = true;
+                    active.id = Some(id.clone());
                     active.title = title.clone();
                     if !active.stop.load(Ordering::Relaxed) {
                         let _ = events.send(ControllerEvent::RecordingStarted {
@@ -1490,6 +1529,7 @@ mod tests {
         let (events, _received) = mpsc::sync_channel(4);
         let (_update_sender, updates) = mpsc::sync_channel(1);
         let mut recording = Some(ActiveRecording {
+            id: None,
             title: "WhatsApp call".into(),
             application: Some("net.whatsapp.WhatsApp".into()),
             app_label: "WhatsApp".into(),
@@ -1532,6 +1572,7 @@ mod tests {
     ) -> ActiveRecording {
         let (_update_sender, updates) = mpsc::sync_channel(1);
         ActiveRecording {
+            id: Some("1700000000000".into()),
             title: "Meet - Design sync".into(),
             application: application.map(str::to_string),
             app_label: "Google Meet".into(),
@@ -1577,6 +1618,33 @@ mod tests {
         assert!(read.try_recv().is_err());
         finish.send(()).unwrap();
         assert!(active.unwrap().worker.join().unwrap().is_err());
+    }
+
+    #[test]
+    fn a_stop_naming_another_meeting_leaves_the_recording_running() {
+        let stop = |recording: ActiveRecording, command| {
+            let (events, _received) = mpsc::sync_channel(4);
+            let mut recording = Some(recording);
+            handle_command(
+                &mut recording,
+                &mut None,
+                &mut MeetingDetector::default(),
+                &mut Reminders::default(),
+                command,
+                true,
+                &events,
+            );
+            recording.unwrap().stop.load(Ordering::Relaxed)
+        };
+        let ours = || active_recording(None, false, None);
+        // A late stop for the last meeting never ends the next one.
+        assert!(!stop(ours(), ControllerCommand::StopMeeting("1690000000000".into())));
+        // Nor one still starting, which has no id yet.
+        let mut starting = ours();
+        starting.id = None;
+        assert!(!stop(starting, ControllerCommand::StopMeeting("1700000000000".into())));
+        assert!(stop(ours(), ControllerCommand::StopMeeting("1700000000000".into())));
+        assert!(stop(ours(), ControllerCommand::Stop));
     }
 
     #[test]
@@ -2026,6 +2094,7 @@ mod tests {
         let (events, received) = mpsc::sync_channel(4);
         let (_update_sender, updates) = mpsc::sync_channel(1);
         let mut recording = Some(ActiveRecording {
+            id: None,
             title: "Zoom call".into(),
             application: None,
             app_label: "Zoom".into(),
