@@ -75,7 +75,8 @@ extension FullKeyboardEngineTests {
 
     /// With the number row on, digits type straight from the letters page beside letters, and
     /// nothing corrects a word holding them: "12b", "9pm," and "0199" stay as typed, with
-    /// Spatial autocorrect reading the letters around them.
+    /// Spatial autocorrect reading the letters around them. On the 123 page the band types its
+    /// symbols ("+1").
     func testNumberRowTypesDigitsBesideLettersAndNothingCorrectsThem() throws {
         engine.showsNumberRow = true
         let model = try XCTUnwrap(TypingDecoderModel.bundled("en"))
@@ -87,12 +88,16 @@ extension FullKeyboardEngineTests {
         type("flat 12b at 9pm")
         XCTAssertEqual(engine.layout.layer, .letters, "the digits never leave the letters page")
         tap(.layerSwitch(.numbers))
-        XCTAssertTrue(engine.layout.keys.filter(\.isNumberRow).isEmpty, "the 123 page's row 1 is the digits")
+        XCTAssertEqual(engine.layout.keys.filter(\.isNumberRow).map(\.label), ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="], "the 123 page's row 1 is the digits")
         tap(.character(","))
-        type(" call 555 0199")
-        XCTAssertEqual(target.text, "Flat 12b at 9pm, call 555 0199")
+        type(" call ")
+        tap(.layerSwitch(.numbers))
+        tap(.character("+"))
+        XCTAssertEqual(engine.layout.layer, .numbers, "a symbol from the band stays on the 123 page")
+        type("1 555 0199")
+        XCTAssertEqual(target.text, "Flat 12b at 9pm, call +1 555 0199")
         tap(.space)
-        XCTAssertEqual(target.text, "Flat 12b at 9pm, call 555 0199 ")
+        XCTAssertEqual(target.text, "Flat 12b at 9pm, call +1 555 0199 ")
         let keys = try XCTUnwrap(engine.autocorrect.decoderKeys)
         XCTAssertFalse(keys.centres.keys.contains { $0.isNumber }, "digits aren't in the decoder's letters")
     }
@@ -666,6 +671,25 @@ extension FullKeyboardEngineTests {
         tap(.layerSwitch(.numbers), on: plane)
         tap(.character("\""), on: plane)
         XCTAssertEqual(field.text, "\u{201C}hello\u{201D}", "closing quote attaches without space and curls closed")
+    }
+
+    /// A word of your own typed with taps has stood when the words after it are swiped
+    /// (`FullKeyboardEngine.ownWordEnded`): a swipe ends the word before it as a space does.
+    func testATappedOwnWordStandsWhenTheNextWordsAreSwiped() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("own-words-swipe-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (field, plane) = try swipeKeyboard()
+        plane.engine.journal = TypingJournal(directory: directory, settings: TypingJournalSettings(defaults: defaults))
+        plane.engine.autocorrect.decoder = TypingDecoder(model: try XCTUnwrap(TypingDecoderModel.bundled("en")))
+        for letter in "zorblatix" { tap(.character(String(letter)), on: plane) }
+        swipe("hello", on: plane)
+        XCTAssertEqual(field.text, "zorblatix hello")
+        XCTAssertEqual(plane.engine.stagedOwnWord?.word, "zorblatix", "ended by the swipe, as by a space")
+        XCTAssertNil(LearnedWordsStore(defaults: defaults).pendingCounts(for: "zorblatix"), "nothing was finished after it yet")
+        swipe("the", on: plane)
+        XCTAssertEqual(field.text, "zorblatix hello the")
+        XCTAssertEqual(LearnedWordsStore(defaults: defaults).pendingCounts(for: "zorblatix")?.sessions, 1)
     }
 }
 

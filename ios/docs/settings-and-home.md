@@ -78,9 +78,13 @@ each page's title lined up with its cards' leading edge. An iPhone (compact widt
   layout**: Comma and period keys, Dvorak punctuation keys, Quick accents, ABC under the
   emoji key, Key colors (its Color menu below the switch while it's on) and Join the
   keyboard when unfolded (only on a foldable iPhone, `FullKeyboardView.isFoldable`);
-  **Typing**: Adaptive touch (its status and Reset touch learning below the switch),
+  **Typing**: Smart context autocorrect (below it while it is on, or while its model is
+  on the iPhone: where the model stands and Download, Cancel, Try again or Remove; greyed,
+  with "Needs an iPhone with 6 GB of memory", where it can't run), Adaptive touch (the one
+  switch here that is on until turned off; below it
+  while it is on, its status, Shift key targets and Reset touch learning),
   Two-thumb selection, Delete swiped words letter by letter, Hide word suggestions, Emoji
-  shortcodes and Learn each language separately. 21 switches, 20 on an iPhone that doesn't fold.
+  shortcodes and Learn each language separately. 23 switches, 22 on an iPhone that doesn't fold.
   Last, **Send feedback**, for testers to say how an experiment went (only with a report key).
 
 Simulator scenes: `--snap-state settings-home` (ready), `settings-whats-new` (Home with What's new open), `setup` (keyboard
@@ -93,7 +97,8 @@ dictation and no keyboard limit, so nothing downloads),
 Dictation › Model with that model picked and its download in that state; waiting wants
 `--simulate-cellular`, which makes Hex read the connection as off Wi-Fi). Each settings scene writes
 its page's switches to the App Group: off by default, on with `-on`; switches that are
-on by default (Spatial autocorrect, Swipe typing, Emoji key, Emoji suggestions) stay on.
+on by default (Spatial autocorrect, Swipe typing, Emoji key, Emoji suggestions) stay on,
+except Adaptive touch, written off without `-on` so Labs renders as before.
 `-end` starts the page scrolled to the bottom. `settings-privacy-confirm`
 opens Record typing logs' consent dialog. `--experiment-keyboard-themes` turns
 Key colors on, and `--keyboard-theme automatic|black|white|navy|forest|ember|burgundy`
