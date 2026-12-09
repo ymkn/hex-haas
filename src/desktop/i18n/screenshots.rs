@@ -49,6 +49,7 @@ pub(super) fn entries(
             super::model_switch::FRENCH,
             super::confirm_cancel::FRENCH,
             super::chinese_output::FRENCH,
+            super::cohere_v2::FRENCH,
             super::unified_capture::FRENCH,
             super::classic_indicator::FRENCH,
             super::meet_app::FRENCH,
@@ -58,6 +59,7 @@ pub(super) fn entries(
             super::meeting_events::FRENCH,
             super::rise_and_fall::FRENCH,
             super::window_refresh::FRENCH,
+            super::horizon_typing::FRENCH,
         ],
         Language::Portuguese => &[
             PORTUGUESE,
@@ -85,6 +87,7 @@ pub(super) fn entries(
             super::model_switch::PORTUGUESE,
             super::confirm_cancel::PORTUGUESE,
             super::chinese_output::PORTUGUESE,
+            super::cohere_v2::PORTUGUESE,
             super::unified_capture::PORTUGUESE,
             super::classic_indicator::PORTUGUESE,
             super::meet_app::PORTUGUESE,
@@ -94,6 +97,7 @@ pub(super) fn entries(
             super::meeting_events::PORTUGUESE,
             super::rise_and_fall::PORTUGUESE,
             super::window_refresh::PORTUGUESE,
+            super::horizon_typing::PORTUGUESE,
         ],
         Language::Russian => &[
             RUSSIAN,
@@ -121,6 +125,7 @@ pub(super) fn entries(
             super::model_switch::RUSSIAN,
             super::confirm_cancel::RUSSIAN,
             super::chinese_output::RUSSIAN,
+            super::cohere_v2::RUSSIAN,
             super::unified_capture::RUSSIAN,
             super::classic_indicator::RUSSIAN,
             super::meet_app::RUSSIAN,
@@ -130,6 +135,7 @@ pub(super) fn entries(
             super::meeting_events::RUSSIAN,
             super::rise_and_fall::RUSSIAN,
             super::window_refresh::RUSSIAN,
+            super::horizon_typing::RUSSIAN,
         ],
         Language::Hungarian => &[
             HUNGARIAN,
@@ -157,6 +163,7 @@ pub(super) fn entries(
             super::model_switch::HUNGARIAN,
             super::confirm_cancel::HUNGARIAN,
             super::chinese_output::HUNGARIAN,
+            super::cohere_v2::HUNGARIAN,
             super::unified_capture::HUNGARIAN,
             super::classic_indicator::HUNGARIAN,
             super::meet_app::HUNGARIAN,
@@ -166,6 +173,7 @@ pub(super) fn entries(
             super::meeting_events::HUNGARIAN,
             super::rise_and_fall::HUNGARIAN,
             super::window_refresh::HUNGARIAN,
+            super::horizon_typing::HUNGARIAN,
         ],
         Language::Turkish => &[
             TURKISH,
@@ -193,6 +201,7 @@ pub(super) fn entries(
             super::model_switch::TURKISH,
             super::confirm_cancel::TURKISH,
             super::chinese_output::TURKISH,
+            super::cohere_v2::TURKISH,
             super::unified_capture::TURKISH,
             super::classic_indicator::TURKISH,
             super::meet_app::TURKISH,
@@ -202,6 +211,7 @@ pub(super) fn entries(
             super::meeting_events::TURKISH,
             super::rise_and_fall::TURKISH,
             super::window_refresh::TURKISH,
+            super::horizon_typing::TURKISH,
         ],
     };
 
