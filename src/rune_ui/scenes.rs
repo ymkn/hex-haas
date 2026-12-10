@@ -150,7 +150,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.history = history::HistoryPane::fixture_empty();
         ui.pane = Pane::History;
     }),
-    // Labs › Paste Last picker (macOS): dictations, annotations, screenshots
+    // The Paste Last picker's History (macOS): dictations, annotations, screenshots
     // and recordings in one History, with its type filter, its search, and
     // its empty states. The unified pane has no golden: it exists only in
     // macOS builds, and goldens render on Linux.
@@ -187,15 +187,38 @@ pub(super) const SCENES: &[Scene] = &[
     #[cfg(all(target_os = "macos", hex_capture))]
     ("mac-paste-picker", |ui| {
         *ui = mac_fixture();
-        ui.settings.labs.paste_last_picker = true;
         ui.paste_preview = paste_picker::Preview::capture();
     }),
-    // A dictation selected: its whole text in the preview.
+    // A cleaned-up dictation selected: its whole text in the inspector,
+    // with what it took and its Cleaned and Raw versions.
     #[cfg(all(target_os = "macos", hex_capture))]
     ("mac-paste-picker-dictation", |ui| {
         *ui = mac_fixture();
-        ui.settings.labs.paste_last_picker = true;
         ui.paste_preview = paste_picker::Preview::dictation();
+    }),
+    // The same dictation on Raw: its transcript before processing.
+    #[cfg(all(target_os = "macos", hex_capture))]
+    ("mac-paste-picker-raw", |ui| {
+        *ui = mac_fixture();
+        ui.paste_preview = paste_picker::Preview::raw();
+    }),
+    // Words typed over the list: only the rows that hold them, counted.
+    #[cfg(all(target_os = "macos", hex_capture))]
+    ("mac-paste-picker-search", |ui| {
+        *ui = mac_fixture();
+        ui.paste_preview = paste_picker::Preview::search();
+    }),
+    // The Cancelled scope: words a cancel kept, and why they never pasted.
+    #[cfg(all(target_os = "macos", hex_capture))]
+    ("mac-paste-picker-cancelled", |ui| {
+        *ui = mac_fixture();
+        ui.paste_preview = paste_picker::Preview::cancelled();
+    }),
+    // Words typed that no row holds: the empty state, and Escape clears.
+    #[cfg(all(target_os = "macos", hex_capture))]
+    ("mac-paste-picker-empty", |ui| {
+        *ui = mac_fixture();
+        ui.paste_preview = paste_picker::Preview::empty();
     }),
     #[cfg(all(target_os = "macos", hex_capture))]
     ("mac-history-empty", |ui| {
@@ -807,6 +830,16 @@ pub(super) const SCENES: &[Scene] = &[
         ui.meetings.rename = TextEdit::new("Arcade launch plan");
         ui.pane = Pane::Meetings;
     }),
+    // Labs › Meeting tags: the list filtered to one tag, and the selected
+    // recording's tag editor suggesting a tag from another recording.
+    ("meetings-tags", |ui| {
+        *ui = mac_fixture();
+        ui.settings.labs.meeting_tags = true;
+        ui.meetings.tag_filter = Some("Anomaly Arcade".into());
+        ui.meetings.tagging = Some("preview-notes".into());
+        ui.meetings.tag_draft = TextEdit::new("De");
+        ui.pane = Pane::Meetings;
+    }),
     ("meetings-failed", |ui| {
         *ui = mac_fixture();
         ui.meetings.select("preview-failed".into());
@@ -1106,14 +1139,13 @@ fn scrawl_fixture(ui: &mut Ui, enabled: bool, adjust: fn(&mut platform::ScrawlVi
     ui.pane = Pane::Annotate;
 }
 
-/// Labs › Paste Last picker (macOS): the mixed History over fixture
+/// The Paste Last picker's History (macOS): the mixed History over fixture
 /// dictations and captures, as the pane draws it.
 #[cfg(all(target_os = "macos", hex_capture))]
 fn unified_history(ui: &mut Ui) {
     *ui = mac_fixture();
     ui.settings.capture.enabled = true;
     ui.settings.labs.screenshots = true;
-    ui.settings.labs.paste_last_picker = true;
     ui.history = history::HistoryPane::fixture();
     ui.history.unified.enabled = true;
     ui.history.reload(ui.settings.labs.history_stats);

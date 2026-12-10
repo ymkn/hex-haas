@@ -100,7 +100,7 @@ impl AppearanceTheme {
     }
 }
 
-/// The `labs` switches (`crate::labs`), each off by default; older Labs features keep their own keys, and retired switches (`labs.enabled`, `labs.playground`, `labs.collapsible_meeting_sections`, `labs.meeting_platform_icons`, `labs.transcribe_files`, `labs.restore_shortcut_default`, `labs.yearly_stats`, `labs.dictate_while_annotating`, `labs.cleanup_tagger`, `labs.cleanup_tagger_v2`, `labs.screen_vocabulary`, `labs.learn_from_corrections`, `labs.live_chapters`, `labs.meeting_import`, `labs.transcript_edits`, `labs.meeting_speaker_names`, `labs.failure_notices`, `labs.confirm_long_cancels`, `labs.meeting_indicator_display`, `labs.calendar_bulk_select`, and the earlier graduated meeting labs) are ignored.
+/// The `labs` switches (`crate::labs`), each off by default; older Labs features keep their own keys, and retired switches (`labs.enabled`, `labs.playground`, `labs.collapsible_meeting_sections`, `labs.meeting_platform_icons`, `labs.transcribe_files`, `labs.restore_shortcut_default`, `labs.yearly_stats`, `labs.dictate_while_annotating`, `labs.cleanup_tagger`, `labs.cleanup_tagger_v2`, `labs.screen_vocabulary`, `labs.learn_from_corrections`, `labs.live_chapters`, `labs.meeting_import`, `labs.transcript_edits`, `labs.meeting_speaker_names`, `labs.failure_notices`, `labs.confirm_long_cancels`, `labs.meeting_indicator_display`, `labs.calendar_bulk_select`, `labs.paste_last_picker`, and the earlier graduated meeting labs) are ignored.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct LabsSettings {
@@ -312,6 +312,10 @@ pub struct LabsSettings {
     /// `GET /meetings/events?events=lifecycle` (every OS; Labs › Meeting
     /// events for other apps).
     pub meeting_lifecycle_events: bool,
+    /// Tags on recordings: add or remove your own labels on any finished
+    /// meeting, filter the Recordings list by one, and keep them in the
+    /// exported Markdown's YAML frontmatter (every OS; Labs › Meeting tags).
+    pub meeting_tags: bool,
     /// A meeting's computer audio records one app or one output device
     /// instead of every output (every OS; Labs › Choose meeting audio).
     pub meeting_audio_source: bool,
@@ -343,15 +347,21 @@ pub struct LabsSettings {
     /// MKV file dropped on the window is transcribed and saved as a text file
     /// beside it.
     pub drop_transcribe: bool,
-    /// Holding Paste Last opens a picker of recent dictations and
-    /// annotations, and History lists them together (macOS).
-    pub paste_last_picker: bool,
+    /// A cancelled dictation keeps what was said in History, labeled
+    /// Cancelled, instead of discarding it (macOS; Labs › Keep cancelled
+    /// words).
+    pub keep_cancelled_words: bool,
     /// The Vocabulary sheet imports terms from a CSV file and exports the
     /// list as one (Labs › Vocabulary files).
     pub vocabulary_files: bool,
     /// The menu bar's Vocabulary submenu adds a term or opens the sheet, and
     /// lists the last five saved terms (macOS; Labs › Vocabulary menu).
     pub vocabulary_menu: bool,
+    /// Cohere Transcribe 2 and 2 Nano runs write each vocabulary term in
+    /// place of its listed "sounds like" spellings afterwards, as Whisper and
+    /// Qwen3-ASR runs do (issue 3676; Labs › Vocabulary with Cohere
+    /// Transcribe 2).
+    pub cohere_spellings: bool,
     /// `hex annotate inspect`, `zoom`, `frames`, and `skill` read a capture
     /// bundle for a coding agent (Labs › Agent tools for captures).
     pub annotate_agent_tools: bool,
@@ -645,9 +655,10 @@ impl Default for LabsSettings {
             yolo_mode: false,
             yolo_mode_apps: Vec::new(),
             drop_transcribe: false,
-            paste_last_picker: false,
+            keep_cancelled_words: false,
             vocabulary_files: false,
             vocabulary_menu: false,
+            cohere_spellings: false,
             annotate_agent_tools: false,
             annotate_agent_install: false,
             annotate_shortcut_pastes: false,
@@ -687,6 +698,7 @@ impl Default for LabsSettings {
             hide_meeting_menu_bar_timer: false,
             meet_app_speaker_names: false,
             meeting_lifecycle_events: false,
+            meeting_tags: false,
             meeting_audio_source: false,
             meeting_audio_source_choice: crate::meeting::audio_source::SourceChoice::All,
             meeting_radar: false,

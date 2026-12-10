@@ -23,6 +23,7 @@ fn test_tap_context(takes_escape: bool) -> (EventTapContext, mpsc::Receiver<Obse
             false,
             takes_escape,
             false,
+            false,
             None,
         ))),
         key_tap: AtomicPtr::new(ptr::null_mut()),
@@ -2154,6 +2155,42 @@ fn blocked_modifier_recovery_requires_a_fully_neutral_keyboard() {
         hotkey.recover_stale_keys_with(|| neutral + STALE_KEY_NEUTRAL_DURATION, || 0, |_| false);
         assert!(matches!(hotkey.state, State::Idle { .. }));
     }
+}
+
+#[test]
+fn routine_stale_key_recovery_is_an_idle_repair_of_another_shortcuts_keys() {
+    let now = capture_time();
+    // The dictation machine binds Option only: Tab is another app's key.
+    let idle = test_hotkey(false, now);
+    assert!(idle.routine_recovery(false, false, &[48]));
+    assert!(
+        !idle.routine_recovery(true, false, &[48]),
+        "a repair while a capture is locked stays a warning"
+    );
+    assert!(
+        !idle.routine_recovery(false, true, &[48]),
+        "a latched modifier stays a warning"
+    );
+
+    let mut dirty = test_hotkey(false, now);
+    dirty.state = State::Dirty;
+    assert!(
+        !dirty.routine_recovery(false, false, &[48]),
+        "a press still in flight stays a warning"
+    );
+
+    // A key-bound machine's own trigger left behind is a stuck shortcut.
+    let keyed = DictationHotkey::with_binding(
+        false,
+        now,
+        false,
+        RuntimeHotkey {
+            modifiers: crate::app_settings::HotkeyModifiers::default(),
+            key_code: Some(48),
+        },
+    );
+    assert!(!keyed.routine_recovery(false, false, &[48]));
+    assert!(keyed.routine_recovery(false, false, &[49]));
 }
 
 #[test]
@@ -5314,21 +5351,24 @@ fn tap_policy_claims_nothing_during_programmatic_and_combines_escape_with_cancel
         key_code: Some(1),
     };
     assert_eq!(
-        TapPolicy::for_listener(false, false, false, None),
+        TapPolicy::for_listener(false, false, false, false, None),
         TapPolicy::None
     );
     // Programmatic capture claims neither Escape nor a cancel shortcut.
     assert_eq!(
-        TapPolicy::for_listener(true, true, true, Some(cancel)),
+        TapPolicy::for_listener(true, true, true, true, Some(cancel)),
         TapPolicy::None
     );
-    let both = TapPolicy::for_listener(false, true, false, Some(cancel));
+    let both = TapPolicy::for_listener(false, true, false, false, Some(cancel));
     assert!(both.takes_escape());
     assert_eq!(both.cancel(), Some(cancel));
-    let held_escape = TapPolicy::for_listener(false, false, true, None);
+    let held_escape = TapPolicy::for_listener(false, false, true, false, None);
     assert!(held_escape.takes_escape());
     assert_eq!(held_escape.cancel(), None);
-    let toggle_cancel = TapPolicy::for_listener(false, false, false, Some(cancel));
+    let yolo_escape = TapPolicy::for_listener(false, false, false, true, None);
+    assert!(yolo_escape.takes_escape());
+    assert_eq!(yolo_escape.cancel(), None);
+    let toggle_cancel = TapPolicy::for_listener(false, false, false, false, Some(cancel));
     assert!(!toggle_cancel.takes_escape());
     assert_eq!(toggle_cancel.cancel(), Some(cancel));
 }

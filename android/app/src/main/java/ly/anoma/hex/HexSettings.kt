@@ -153,6 +153,11 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val translate = remember(revision) { speech.translation }
     val translatable = remember(revision, LocalConfiguration.current) { speech.translatable }
     val clean = remember(revision) { speech.clean }
+    // Cleanup repairs English, Spanish, German and Norwegian. Automatic can choose among several:
+    // one without rules is enough that a switch reading On would promise a cleanup nothing runs.
+    val cleanAvailable = remember(revision, LocalConfiguration.current) {
+        (if (selectedLanguage != null) listOf(selectedLanguage) else automaticChoices).all { SpokenCleanup.supports(it.code) }
+    }
     val lowercase = remember(revision) { speech.lowercase }
     val endWithPeriod = remember(revision) { speech.endWithPeriod }
     val formatLists = remember(revision) { speech.formatLists }
@@ -215,6 +220,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     var quickDictation by remember { mutableStateOf(QuickDictation.enabled(context)) }
     // Labs › Keyboard › Answer apps' speech requests is the speech activity's enabled state, not a preference.
     var speechRequests by remember { mutableStateOf(SpeechRequests.enabled(context)) }
+    // Labs › Dictation › Speech recognizer for apps is the recognition service's enabled state, not a preference.
+    var speechRecognizer by remember { mutableStateOf(SpeechRecognizerLab.enabled(context)) }
     val dictationSounds = remember(revision) { speech.dictationSounds }
     val soundSet = remember(revision) { speech.soundSet }
     val keyColors = remember(revision) { typing.keyColors }
@@ -378,7 +385,9 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 listening -> R.string.settings_translate_heard
                                 else -> R.string.settings_translate_detail
                             }), translate, noteLines = 3) { speech.translation = it }
-                            Rule(); Toggle(stringResource(R.string.settings_clean), stringResource(R.string.settings_clean_detail), clean) { speech.clean = it }
+                            Rule(); Toggle(stringResource(R.string.settings_clean),
+                                stringResource(if (cleanAvailable) R.string.settings_clean_detail else R.string.settings_clean_unavailable),
+                                clean && cleanAvailable, enabled = cleanAvailable) { speech.clean = it }
                             Rule(); Toggle(stringResource(R.string.dictation_vocabulary), stringResource(R.string.dictation_vocabulary_detail),
                                 customVocabulary) { speech.customVocabulary = it }
                             if (customVocabulary) {
@@ -457,6 +466,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             }
                         }
                         Label(stringResource(R.string.settings_privacy_speech_requests), muted = true, size = 14, lines = Int.MAX_VALUE)
+                        Label(stringResource(R.string.settings_privacy_speech_recognizer), muted = true, size = 14, lines = Int.MAX_VALUE)
                         Label(stringResource(R.string.settings_privacy_feedback), muted = true, size = 14, lines = Int.MAX_VALUE)
                         // Hex Preview's update check; Play builds have none.
                         stringResource(R.string.settings_privacy_updates).takeIf { it.isNotEmpty() }?.let {
@@ -568,6 +578,11 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Toggle(stringResource(R.string.quick_dictation), stringResource(R.string.quick_dictation_detail),
                                     quickDictation, noteLines = Int.MAX_VALUE) {
                                     QuickDictation.setEnabled(context, it); quickDictation = it
+                                }
+                                Rule()
+                                Toggle(stringResource(R.string.speech_recognizer), stringResource(R.string.speech_recognizer_detail),
+                                    speechRecognizer, noteLines = Int.MAX_VALUE) {
+                                    SpeechRecognizerLab.setEnabled(context, it); speechRecognizer = it
                                 }
                                 Rule()
                                 // Labs › Dictation sounds: off, dictation is silent and no sound is loaded.

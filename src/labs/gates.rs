@@ -64,6 +64,13 @@ pub fn meeting_lifecycle_events() -> bool {
     feature_on(Feature::MeetingLifecycleEvents)
 }
 
+/// Labs › Meeting tags: the Meetings pane edits and filters by a recording's
+/// tags, and exports write them as YAML frontmatter (every OS; read as the
+/// pane draws and each export is written).
+pub fn meeting_tags() -> bool {
+    feature_on(Feature::MeetingTags)
+}
+
 /// Labs › Meeting radar: mute call playback to your ears while Hex keeps
 /// recording and transcribing, and show a quiet alert card on the recording
 /// pill when remote speakers mention watched names or topics (macOS developer
@@ -336,6 +343,14 @@ pub(crate) fn history_stats_strip_enabled_under(
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn recent_dictations() -> bool {
     feature_on(Feature::RecentDictations)
+}
+
+/// Labs › Vocabulary for Cohere 2: a whole-clip Cohere
+/// Transcribe 2 or 2 Nano run writes each term in place of its listed "sounds
+/// like" spellings afterwards (every OS; read as each run finishes and by the
+/// Vocabulary sheet's notes).
+pub fn cohere_spellings() -> bool {
+    feature_on(Feature::CohereSpellings)
 }
 
 /// The menu bar's Vocabulary submenu: Add term…, the last saved terms, and
@@ -761,13 +776,13 @@ pub fn yolo_mode_apps() -> Option<Vec<String>> {
         .clone()
 }
 
-/// Labs › Paste Last picker: holding Paste Last opens a picker of recent
-/// dictations and annotations, and History lists them together (macOS; read
-/// on every listener pass for the picker and the cancel-path words, and
-/// where History's unified list starts, so it applies without a restart).
+/// Labs › Keep cancelled words: a cancelled dictation's words still go to
+/// History, labeled Cancelled, instead of being discarded (macOS; read as
+/// each deliberate cancel decides, and when the confirm notice says what a
+/// second press does).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn paste_last_picker() -> bool {
-    feature_on(Feature::PasteLastPicker)
+pub fn keep_cancelled_words() -> bool {
+    feature_on(Feature::KeepCancelledWords)
 }
 
 /// Labs › Agent tools for captures: `hex annotate inspect`, `zoom`, `frames`,

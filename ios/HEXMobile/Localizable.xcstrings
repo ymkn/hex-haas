@@ -988,6 +988,36 @@
         }
       }
     },
+    "Download on cellular" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用蜂窝网络下载"
+          }
+        }
+      }
+    },
+    "English cleanup runs in the Hex app; in the keyboard, the smaller rules run." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文清理在 Hex App 中运行；键盘中只运行较小的清理规则。"
+          }
+        }
+      }
+    },
+    "Getting the cleanup model ready (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备清理模型（%@）"
+          }
+        }
+      }
+    },
     "Clean up with Apple Intelligence" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4927,6 +4957,16 @@
         }
       }
     },
+    "Waiting for Wi-Fi (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待 Wi-Fi（%@）"
+          }
+        }
+      }
+    },
     "Downloads on Wi-Fi." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7683,6 +7723,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通用剪贴板"
+          }
+        }
+      }
+    },
+    "Edit %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑“%@”"
+          }
+        }
+      }
+    },
+    "Edit fix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑修正"
+          }
+        }
+      }
+    },
+    "Fixed to" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修正为"
+          }
+        }
+      }
+    },
+    "Remove fix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除此修正"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
+    },
+    "Show all (%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示全部（%lld）"
+          }
+        }
+      }
+    },
+    "Show fewer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
+    "Typed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入的词"
           }
         }
       }

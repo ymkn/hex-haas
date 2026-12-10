@@ -233,8 +233,8 @@ pub fn listen(
         transformations.clone(),
         history,
     );
-    // Labs › Paste Last picker follows its switch on every pass, so turning
-    // it on or off applies without a restart.
+    // The Paste Last picker; Labs › Keep cancelled words follows its switch
+    // on every pass, so turning it on or off applies without a restart.
     #[cfg(hex_capture)]
     let mut paste_lab = paste_picker::Lab::new(paste_history, dictation_worker.engine());
     let input = DictationAudio::open(
@@ -322,7 +322,7 @@ pub fn listen(
             }
         }
         #[cfg(hex_capture)]
-        paste_lab.sync(crate::paste::recent::enabled());
+        paste_lab.sync(crate::labs::keep_cancelled_words());
         let caps_lock_on = crate::labs::caps_lock_dictation();
         caps_lock.set_enabled(caps_lock_on);
         // Turning the lab off mid-capture cancels it, as unbinding the
@@ -878,8 +878,9 @@ pub fn listen(
                 continue;
             }
             #[cfg(hex_capture)]
-            if let Some(picker) = paste_lab.picker()
-                && let Err(error) = picker.edge(input_event, capture_at, &dictation_worker)
+            if let Err(error) = paste_lab
+                .picker()
+                .edge(input_event, capture_at, &dictation_worker)
             {
                 events.dictation(DictationPhase::Failed(error.into()), "")?;
             }
@@ -948,13 +949,16 @@ pub fn listen(
                 }
                 #[cfg(hex_capture)]
                 if action == HotkeyAction::PasteLast
-                    && let Some(picker) = paste_lab.picker()
                     && let Some(binding) = crate::app_settings::runtime_hotkeys().paste_last
                 {
                     context.cancel();
                     feedback::retract_start();
                     input.cancel()?;
-                    if let Err(error) = picker.press(binding, capture_at, &dictation_worker) {
+                    if let Err(error) =
+                        paste_lab
+                            .picker()
+                            .press(binding, capture_at, &dictation_worker)
+                    {
                         events.dictation(DictationPhase::Failed(error.into()), "")?;
                     }
                     emit_engine_state(&mut events, false, &dictation_worker, &input.device_name())?;
@@ -1009,16 +1013,14 @@ pub fn listen(
             indicator.send(DictationIndicatorEvent::Holding(now_holding));
         }
         #[cfg(hex_capture)]
-        if let Some(picker) = paste_lab.picker()
-            && let Err(error) = picker.tick(
-                paste_picker_paused(
-                    hotkey_capture_suspended,
-                    programmatic.is_some(),
-                    hotkeys.any_recording(),
-                ),
-                &dictation_worker,
-            )
-        {
+        if let Err(error) = paste_lab.picker().tick(
+            paste_picker_paused(
+                hotkey_capture_suspended,
+                programmatic.is_some(),
+                hotkeys.any_recording(),
+            ),
+            &dictation_worker,
+        ) {
             events.dictation(DictationPhase::Failed(error.into()), "")?;
         }
         let mut received_worker_event = false;
@@ -1076,12 +1078,16 @@ pub fn listen(
         let capture_escape = false;
         // A held Hold capture takes Escape once it is past the hold threshold;
         // Toggle's cancel key (and Caps Lock / extra rows' cancel keys) is
-        // Hex's only while its recording runs. During a programmatic capture
-        // the listener ignores every key, so the policy claims nothing.
+        // Hex's only while its recording runs. A YOLO Return waiting out its
+        // window keeps the Escape meant to cancel it away from the app in
+        // front, so that Escape never closes a modal or aborts a turn there.
+        // During a programmatic capture the listener ignores every key, so the
+        // policy claims nothing.
         input_monitor.set_tap_policy(TapPolicy::for_listener(
             programmatic.is_some(),
             capture_escape,
             hotkeys.takes_escape(CaptureInstant::now()),
+            crate::dictation::yolo_mode::return_pending(),
             hotkeys.recording_cancel(),
         ));
         if received_worker_event {
@@ -1485,6 +1491,7 @@ mod tests {
             raw: None,
             extra: std::array::from_fn(|_| None),
             caps_lock: DictationHotkey::new(base, false, RuntimeHotkey::default()),
+            caps_lock_enabled: false,
             active: None,
             suspended: false,
         };
@@ -1534,6 +1541,7 @@ mod tests {
             raw: None,
             extra: std::array::from_fn(|_| None),
             caps_lock: DictationHotkey::new(base, false, RuntimeHotkey::default()),
+            caps_lock_enabled: false,
             active: None,
             suspended: false,
         };
@@ -1794,6 +1802,7 @@ mod tests {
             raw: None,
             extra: std::array::from_fn(|_| None),
             caps_lock,
+            caps_lock_enabled: true,
             active: None,
             suspended: false,
         }
@@ -2055,15 +2064,18 @@ mod tests {
     }
 
     #[test]
-    fn a_capture_or_a_held_dictation_claims_escape() {
+    fn a_capture_a_held_dictation_or_a_yolo_return_claims_escape() {
         // The capture picker would otherwise claim Escape that the listener
         // then ignores during a programmatic dictation.
-        assert!(!TapPolicy::for_listener(true, true, false, None).takes_escape());
-        assert!(!TapPolicy::for_listener(true, false, true, None).takes_escape());
-        assert!(TapPolicy::for_listener(false, true, false, None).takes_escape());
-        assert!(TapPolicy::for_listener(false, false, true, None).takes_escape());
+        assert!(!TapPolicy::for_listener(true, true, false, true, None).takes_escape());
+        assert!(!TapPolicy::for_listener(true, false, true, false, None).takes_escape());
+        assert!(TapPolicy::for_listener(false, true, false, false, None).takes_escape());
+        assert!(TapPolicy::for_listener(false, false, true, false, None).takes_escape());
+        // A YOLO Return waiting to fire keeps the Escape that would cancel it
+        // away from the app in front.
+        assert!(TapPolicy::for_listener(false, false, false, true, None).takes_escape());
         // A hands-free dictation never takes Escape from the app (#786).
-        assert!(!TapPolicy::for_listener(false, false, false, None).takes_escape());
+        assert!(!TapPolicy::for_listener(false, false, false, false, None).takes_escape());
     }
 
     #[test]

@@ -78,7 +78,7 @@ impl Feature {
             Self::ModesEditor => "Modes editor",
             Self::SkipShortRewrites => "Paste short dictations fast",
             Self::DropTranscribe => "Transcribe dropped audio",
-            Self::PasteLastPicker => "Paste Last picker",
+            Self::KeepCancelledWords => "Keep cancelled words",
             Self::VocabularyFiles => "Vocabulary files",
             Self::VocabularyMenu => "Vocabulary menu",
             Self::AnnotateAgentTools => "Agent tools for captures",
@@ -113,7 +113,9 @@ impl Feature {
             Self::AirPodsDirectCapture => "AirPods direct microphone",
             Self::AirpodsStereo => "Keep AirPods in stereo",
             Self::MeetingLifecycleEvents => "Meeting events for other apps",
+            Self::MeetingTags => "Meeting tags",
             Self::HorizonTyping => "Type into Omnissa Horizon",
+            Self::CohereSpellings => "Vocabulary for Cohere 2",
         }
     }
 
@@ -324,8 +326,8 @@ impl Feature {
             Self::DropTranscribe => {
                 "Drop a WAV, MP3, AAC, M4A, MP4, MOV, AIFF, CAF, FLAC, OGG, Opus, WebM, or MKV file on the Hex window to save its transcript as a text file next to it"
             }
-            Self::PasteLastPicker => {
-                "Tap Paste Last to paste the newest dictation or annotation. Hold it to pick another."
+            Self::KeepCancelledWords => {
+                "A cancelled dictation keeps what you said in History, labeled Cancelled"
             }
             Self::VocabularyFiles => {
                 "Import terms from a CSV file in the Vocabulary sheet, or save the whole list as one"
@@ -428,8 +430,14 @@ impl Feature {
             Self::MeetingLifecycleEvents => {
                 "Let apps on this computer see which meeting Hex is recording and when it starts, stops, or fails"
             }
+            Self::MeetingTags => {
+                "Tag recordings with your own labels, filter the list by tag, and keep tags in the exported Markdown"
+            }
             Self::HorizonTyping => {
                 "Type dictations into Omnissa Horizon one key at a time instead of pasting, for sessions that block the clipboard"
+            }
+            Self::CohereSpellings => {
+                "Cohere Transcribe 2 and 2 Nano write your vocabulary terms in place of their Misheard as spellings"
             }
         }
     }

@@ -916,11 +916,13 @@ fn imported_meetings_render_speaker_consistently_across_export_query_chapters_an
             summary: "Intro notes.".into(),
             start_ms: 0,
         }],
+        tags: Vec::new(),
         chapters_refined: true,
         retention_applies: false,
         audio_removed_at_ms: None,
         imported: true,
         speakers: Default::default(),
+        warnings: Vec::new(),
     };
     let entries = vec![
         TranscriptEntry {

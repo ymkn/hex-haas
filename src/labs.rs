@@ -479,6 +479,7 @@ mod tests {
             "confirm-long-cancels",
             "meeting-indicator-display",
             "calendar-select-all",
+            "paste-last-picker",
         ] {
             let error = resolve(name, |_| true).unwrap_err().to_string();
             assert!(error.contains("graduated"), "{name}: {error}");
@@ -579,17 +580,15 @@ mod tests {
 
     #[test]
     fn the_developer_tools_are_dev_only() {
-        for feature in [Feature::VoiceFilter, Feature::PasteLastPicker] {
+        for feature in [Feature::VoiceFilter, Feature::VoiceRemote] {
             assert_eq!(feature.audience(), Audience::Dev, "{}", feature.name());
             assert!(resolve(feature.name(), |f| f.audience().reaches(false)).is_err());
         }
         let labs = LabsSettings {
-            paste_last_picker: true,
+            voice_remote: true,
             ..LabsSettings::default()
         };
-        assert!(
-            !encode_where(&labs, |f| f.audience().reaches(false)).is_on(Feature::PasteLastPicker)
-        );
+        assert!(!encode_where(&labs, |f| f.audience().reaches(false)).is_on(Feature::VoiceRemote));
     }
 
     /// Stands in for a Dev feature in a stable build.
@@ -640,6 +639,24 @@ mod tests {
         assert!(!feature.on(&AppSettings::default()));
         assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
         assert_eq!(Feature::from_name("vocabulary-menu"), Some(feature));
+    }
+
+    #[test]
+    fn keep_cancelled_words_is_a_macos_history_lab_for_everyone_off_by_default() {
+        let feature = Feature::KeepCancelledWords;
+        assert_eq!(feature.name(), "keep-cancelled-words");
+        assert_eq!(feature.settings_key(), "labs.keep_cancelled_words");
+        assert_eq!(feature.group(), Group::History);
+        assert_eq!(feature.audience(), Audience::Everyone);
+        assert_eq!(feature.oses(), &[Os::Macos]);
+        assert_eq!(feature.added(), 20261209);
+        assert!(!feature.on(&AppSettings::default()));
+        assert_eq!(feature.title(), "Keep cancelled words");
+        assert_eq!(Feature::from_name("keep-cancelled-words"), Some(feature));
+        assert_eq!(
+            Feature::for_settings_key("labs.keep_cancelled_words"),
+            Some(feature)
+        );
     }
 
     #[test]
@@ -835,6 +852,23 @@ mod tests {
         assert_eq!(Feature::from_name("horizon-typing"), Some(feature));
         assert_eq!(
             Feature::for_settings_key("labs.horizon_typing"),
+            Some(feature)
+        );
+    }
+
+    #[test]
+    fn the_cohere_spellings_lab_is_a_dictation_lab_on_every_os_off_by_default() {
+        let feature = Feature::CohereSpellings;
+        assert_eq!(feature.name(), "cohere-spellings");
+        assert_eq!(feature.settings_key(), "labs.cohere_spellings");
+        assert_eq!(feature.title(), "Vocabulary for Cohere 2");
+        assert_eq!(feature.group(), Group::Dictation);
+        assert_eq!(feature.audience(), Audience::Everyone);
+        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
+        assert!(!feature.on(&AppSettings::default()));
+        assert!(feature.on_this_os());
+        assert_eq!(
+            Feature::for_settings_key("labs.cohere_spellings"),
             Some(feature)
         );
     }

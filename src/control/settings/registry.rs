@@ -425,6 +425,12 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: import vocabulary terms from a CSV file in the Vocabulary sheet, and export the list as one",
     ),
     key(
+        "labs.cohere_spellings",
+        Kind::Bool,
+        "Labs: Cohere Transcribe 2 and 2 Nano write each vocabulary term in place of its \
+         \"misheard as\" spellings after a whole-clip run; off, they ignore the vocabulary",
+    ),
+    key(
         "labs.vocabulary_menu",
         Kind::Bool,
         "Labs: the menu bar's Vocabulary submenu lists the last five saved terms and offers \
@@ -872,10 +878,10 @@ pub(super) const KEYS: &[Key] = &[
          as a text file next to it",
     ),
     key(
-        "labs.paste_last_picker",
+        "labs.keep_cancelled_words",
         Kind::Bool,
-        "Labs: holding Paste Last opens a picker of recent dictations and annotations, and History \
-         lists dictations, annotations, screenshots, and recordings together (macOS)",
+        "Labs: a cancelled dictation keeps what was said in History, labeled Cancelled, instead of \
+         discarding it (macOS)",
     ),
     key(
         "labs.api_processing",
@@ -1000,6 +1006,11 @@ pub(super) const KEYS: &[Key] = &[
         "labs.meeting_lifecycle_events",
         Kind::Bool,
         "Labs: hex status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
+    ),
+    key(
+        "labs.meeting_tags",
+        Kind::Bool,
+        "Labs: add and remove your own tags on finished meetings, filter the Recordings list by tag, and write tags to the exported Markdown's YAML frontmatter",
     ),
     key(
         "meetings.enabled",
@@ -1289,6 +1300,7 @@ pub(super) const NEEDS: &[(&str, &str)] = &[
     ("meetings.", "meetings"),
     ("labs.meeting_shortcut", "meetings"),
     ("labs.meeting_lifecycle_events", "meetings"),
+    ("labs.meeting_tags", "meetings"),
     ("labs.stop_any_call_recording", "meetings"),
     ("labs.meeting_api_status", "meetings"),
     ("labs.meeting_microphone_mute", "meetings"),

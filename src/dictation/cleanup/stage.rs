@@ -99,6 +99,32 @@ pub(crate) fn prepare() {
     }
 }
 
+/// Whether the loaded cleanup tagger will run and punctuate a dictation with
+/// `processes` (not raw paste or service) in `language`.
+pub(crate) fn will_punctuate(processes: bool, language: &str) -> bool {
+    will_punctuate_when(
+        processes,
+        crate::app_settings::clean_up_what_i_say(),
+        language,
+        crate::labs::dictation_style(),
+        super::v2::is_loaded(),
+    )
+}
+
+fn will_punctuate_when(
+    processes: bool,
+    enabled: bool,
+    language: &str,
+    style: Option<DictationStyle>,
+    model_loaded: bool,
+) -> bool {
+    processes
+        && enabled
+        && applies_to(language)
+        && style != Some(DictationStyle::Verbatim)
+        && model_loaded
+}
+
 /// Turning Clean up what I say off frees its loaded model.
 pub(crate) fn reconcile(enabled: bool) {
     if !enabled {
@@ -163,6 +189,30 @@ mod tests {
         assert!(!wanted(true, "um hello", &dictation("en", &cancelled)));
     }
 
+    #[test]
+    fn will_punctuate_requires_processed_english_non_verbatim_loaded_tagger() {
+        assert!(will_punctuate_when(true, true, "en", None, true));
+        assert!(will_punctuate_when(
+            true,
+            true,
+            "en-US",
+            Some(DictationStyle::Polished),
+            true
+        ));
+        assert!(!will_punctuate_when(false, true, "en", None, true));
+        assert!(!will_punctuate_when(true, false, "en", None, true));
+        assert!(!will_punctuate_when(true, true, "auto", None, true));
+        assert!(!will_punctuate_when(true, true, "es", None, true));
+        assert!(!will_punctuate_when(
+            true,
+            true,
+            "en",
+            Some(DictationStyle::Verbatim),
+            true
+        ));
+        assert!(!will_punctuate_when(true, true, "en", None, false));
+    }
+
     /// Clean up what I say runs the v2 tagger on English dictations when
     /// enabled, and leaves other languages untouched.
     #[test]
@@ -171,7 +221,7 @@ mod tests {
         super::super::v2::stand_in(Some(Ok(&["um", "so"])));
         let said = "Um, so we go";
         let (text, observation) = stage(true, said, &dictation("en", &live));
-        assert_eq!(text, "we go");
+        assert_eq!(text, "We go");
         assert_eq!(observation.unwrap().profile, "Clean up what I say");
         assert_eq!(
             stage(true, said, &dictation("es", &live)),
@@ -213,7 +263,7 @@ mod tests {
         assert_eq!(text, "Um, so we go");
         assert_eq!(observation, None);
         let (text, observation) = stage(true, "Um, so we go", &dictation("en", &live));
-        assert_eq!(text, "so we go");
+        assert_eq!(text, "So we go");
         assert_eq!(observation.unwrap().fallback, None);
         super::super::v2::stand_in(None);
     }
