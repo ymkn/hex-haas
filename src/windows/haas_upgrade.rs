@@ -28,7 +28,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use color_eyre::eyre::{Result, WrapErr, bail, eyre};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 const REPO: &str = "ymkn/hex-haas";
@@ -44,31 +44,50 @@ const VARIANTS: &[&str] = if cfg!(target_arch = "aarch64") {
     &["gpu", "cpu"]
 };
 
-#[derive(Deserialize)]
-struct BuildMarker {
+#[derive(Clone, Deserialize)]
+pub(crate) struct BuildMarker {
     variant: String,
     channel: String,
     version: String,
     build: String,
 }
 
-#[derive(Deserialize)]
-struct Manifest {
+#[derive(Clone, Deserialize)]
+pub(crate) struct Manifest {
     channel: String,
     version: String,
     build: String,
     assets: BTreeMap<String, Asset>,
 }
 
-#[derive(Deserialize)]
-struct Asset {
+#[derive(Clone, Deserialize)]
+pub(crate) struct Asset {
     file: String,
     sha256: String,
     size: u64,
 }
 
-pub fn run(check_only: bool, yes: bool, channel: Option<String>, variant: Option<String>) -> u8 {
-    match execute(check_only, yes, channel, variant) {
+/// The tray's install hand-off: the GUI spawns this command detached and
+/// quits; the helper waits for it to exit, installs, records the outcome
+/// next to hex.exe, and starts Hex again.
+pub(crate) struct TrayRun {
+    pub wait_pid: u32,
+    pub relaunch: bool,
+    pub expect_build: Option<String>,
+}
+
+pub fn run(
+    check_only: bool,
+    yes: bool,
+    channel: Option<String>,
+    variant: Option<String>,
+    tray: Option<TrayRun>,
+) -> u8 {
+    let result = match tray {
+        Some(tray) => execute_tray(tray),
+        None => execute(check_only, yes, channel, variant),
+    };
+    match result {
         Ok(()) => 0,
         Err(error) => {
             eprintln!("haas-upgrade: {error:#}");
@@ -96,26 +115,13 @@ fn execute(
         let _ = fs::remove_file(&stale);
     }
 
-    let mut local = read_marker(&dir, variant_arg.as_deref())?;
-    if let Some(variant) = &variant_arg {
-        local.variant = variant.clone();
-    }
-    if !VARIANTS.contains(&local.variant.as_str()) {
-        bail!(
-            "variant '{}' cannot run on this architecture (expected one of: {})",
-            local.variant,
-            VARIANTS.join(", ")
-        );
-    }
-    let channel_given = channel_arg.is_some();
-    let channel = channel_arg.unwrap_or_else(|| local.channel.clone());
-    if channel != "stable" && channel != "daily" {
-        bail!("channel must be 'stable' or 'daily', not '{channel}'");
-    }
+    let checked = check(&dir, channel_arg.as_deref(), variant_arg.as_deref())?;
+    let local = &checked.local;
+    let channel = &checked.channel;
     // The exact re-run command the report-only paths point at, keeping any
     // --channel / --variant overrides this invocation was given.
     let mut rerun = String::from("hex haas-upgrade --yes");
-    if channel_given {
+    if channel_arg.is_some() {
         rerun.push_str(&format!(" --channel {channel}"));
     }
     if let Some(variant) = &variant_arg {
@@ -126,33 +132,17 @@ fn execute(
         "Installed: Hex Haas {} ({} channel, {} build)",
         local.version, local.variant, local.build
     );
-    let manifest = fetch_manifest(&channel, &local.version)?;
-    if manifest.channel != channel {
-        bail!(
-            "the {channel} channel served a '{}' manifest; refusing to use it",
-            manifest.channel
-        );
-    }
-    match version_parts(&manifest.version).cmp(&version_parts(&local.version)) {
-        Ordering::Less => {
-            println!(
-                "The {channel} channel is older ({}); nothing to do.",
-                manifest.version
-            );
+    let (manifest, asset) = match &checked.outcome {
+        CheckOutcome::ChannelOlder { version } => {
+            println!("The {channel} channel is older ({version}); nothing to do.");
             return Ok(());
         }
-        Ordering::Equal if manifest.build <= local.build => {
+        CheckOutcome::UpToDate => {
             println!("Already up to date on the {channel} channel.");
             return Ok(());
         }
-        _ => {}
-    }
-    let asset = manifest.assets.get(&local.variant).ok_or_else(|| {
-        eyre!(
-            "the {channel} manifest has no asset for variant '{}'",
-            local.variant
-        )
-    })?;
+        CheckOutcome::Available { manifest, asset } => (manifest, asset),
+    };
     println!(
         "Update available: {} build {} -> {} build {} ({}, {:.1} MiB)",
         local.version,
@@ -178,7 +168,7 @@ fn execute(
     let scratch = std::env::temp_dir().join(format!("hex-haas-upgrade-{}", std::process::id()));
     let _ = fs::remove_dir_all(&scratch);
     fs::create_dir_all(&scratch).wrap_err("cannot create the upgrade scratch folder")?;
-    let outcome = download_verify_and_swap(&channel, &local.version, asset, &dir, &exe, &scratch);
+    let outcome = download_verify_and_swap(channel, &local.version, asset, &dir, &exe, &scratch);
     let _ = fs::remove_dir_all(&scratch);
     outcome?;
     println!(
@@ -432,4 +422,365 @@ fn swap_in(root: &Path, dir: &Path, exe: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The outcome of comparing the local marker with the channel's manifest.
+pub(crate) struct Check {
+    pub local: BuildMarker,
+    pub channel: String,
+    pub outcome: CheckOutcome,
+}
+
+pub(crate) enum CheckOutcome {
+    /// The channel's newest build is not newer than the installed one.
+    UpToDate,
+    /// The channel is behind the installed build (a hand-installed newer
+    /// package, or a channel whose newest release was withdrawn).
+    ChannelOlder { version: String },
+    /// A newer build is published and has an asset for this variant.
+    Available { manifest: Manifest, asset: Asset },
+}
+
+/// Reads the marker, resolves the channel and variant, fetches the
+/// manifest, and compares. Shared by the CLI report and the tray.
+pub(crate) fn check(
+    dir: &Path,
+    channel_arg: Option<&str>,
+    variant_arg: Option<&str>,
+) -> Result<Check> {
+    let mut local = read_marker(dir, variant_arg)?;
+    if let Some(variant) = variant_arg {
+        local.variant = variant.to_owned();
+    }
+    if !VARIANTS.contains(&local.variant.as_str()) {
+        bail!(
+            "variant '{}' cannot run on this architecture (expected one of: {})",
+            local.variant,
+            VARIANTS.join(", ")
+        );
+    }
+    let channel = channel_arg
+        .map(str::to_owned)
+        .unwrap_or_else(|| local.channel.clone());
+    if channel != "stable" && channel != "daily" {
+        bail!("channel must be 'stable' or 'daily', not '{channel}'");
+    }
+    let manifest = fetch_manifest(&channel, &local.version)?;
+    if manifest.channel != channel {
+        bail!(
+            "the {channel} channel served a '{}' manifest; refusing to use it",
+            manifest.channel
+        );
+    }
+    let outcome = match version_parts(&manifest.version).cmp(&version_parts(&local.version)) {
+        Ordering::Less => CheckOutcome::ChannelOlder {
+            version: manifest.version.clone(),
+        },
+        Ordering::Equal if manifest.build <= local.build => CheckOutcome::UpToDate,
+        _ => {
+            let asset = manifest
+                .assets
+                .get(&local.variant)
+                .ok_or_else(|| {
+                    eyre!(
+                        "the {channel} manifest has no asset for variant '{}'",
+                        local.variant
+                    )
+                })?
+                .clone();
+            CheckOutcome::Available { manifest, asset }
+        }
+    };
+    Ok(Check {
+        local,
+        channel,
+        outcome,
+    })
+}
+
+/// The folder hex.exe runs from: this install's folder.
+fn install_dir() -> Result<PathBuf> {
+    let exe = std::env::current_exe().wrap_err("cannot locate the running hex.exe")?;
+    exe.parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| eyre!("hex.exe has no parent folder"))
+}
+
+/// Whether this install carries a Haas build marker. The tray hides its
+/// update item without one; pre-marker packages bootstrap via the CLI.
+pub(crate) fn marker_present() -> bool {
+    install_dir()
+        .map(|dir| dir.join(MARKER_FILE).is_file())
+        .unwrap_or(false)
+}
+
+/// The tray's check, in the tray's own terms.
+pub(crate) enum TrayCheck {
+    NotMarked,
+    Current { version: String },
+    Available { version: String, build: String },
+    Failed(String),
+}
+
+pub(crate) fn tray_check() -> TrayCheck {
+    let dir = match install_dir() {
+        Ok(dir) => dir,
+        Err(error) => return TrayCheck::Failed(format!("{error:#}")),
+    };
+    if !dir.join(MARKER_FILE).is_file() {
+        return TrayCheck::NotMarked;
+    }
+    match check(&dir, None, None) {
+        Ok(checked) => match checked.outcome {
+            CheckOutcome::Available { manifest, .. } => TrayCheck::Available {
+                version: manifest.version,
+                build: manifest.build,
+            },
+            _ => TrayCheck::Current {
+                version: checked.local.version,
+            },
+        },
+        Err(error) => TrayCheck::Failed(format!("{error:#}")),
+    }
+}
+
+const RESULT_FILE: &str = "haas-upgrade-result.json";
+const LOCK_FILE: &str = "haas-upgrade.lock";
+
+/// What a tray install leaves next to hex.exe for the restarted Hex to
+/// report: `updated`, `stale` (the channel moved or was already current
+/// by the time the helper ran), or `failed` with the reason.
+#[derive(Deserialize, Serialize)]
+pub(crate) struct UpgradeResult {
+    pub status: String,
+    pub version: String,
+    pub build: String,
+    pub message: String,
+}
+
+fn write_result(dir: &Path, result: &UpgradeResult) {
+    let Ok(text) = serde_json::to_string(result) else {
+        return;
+    };
+    let partial = dir.join(format!("{RESULT_FILE}.tmp"));
+    if fs::write(&partial, text).is_ok() {
+        let _ = fs::rename(&partial, dir.join(RESULT_FILE));
+    }
+}
+
+/// The result a tray install left behind, if any. Reading removes it, so
+/// each result is reported once.
+pub(crate) fn take_result() -> Option<UpgradeResult> {
+    let dir = install_dir().ok()?;
+    let path = dir.join(RESULT_FILE);
+    let text = fs::read_to_string(&path).ok()?;
+    let _ = fs::remove_file(&path);
+    serde_json::from_str(&text).ok()
+}
+
+/// The tray's install: wait for the GUI (the process that spawned this
+/// helper) to exit, install like `--yes` would, record the outcome, and
+/// start Hex again.
+fn execute_tray(tray: TrayRun) -> Result<()> {
+    let exe = std::env::current_exe().wrap_err("cannot locate the running hex.exe")?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| eyre!("hex.exe has no parent folder"))?
+        .to_path_buf();
+    let result = tray_install(&tray, &dir, &exe);
+    write_result(&dir, &result);
+    if tray.relaunch {
+        if let Err(error) = spawn_relaunch(&dir) {
+            message_box(
+                &format!(
+                    "The Haas update could not restart Hex: {error:#}. Start Hex from {} yourself.",
+                    dir.display()
+                ),
+                true,
+            );
+            bail!("cannot restart Hex after the upgrade: {error:#}");
+        }
+    }
+    if result.status == "failed" {
+        bail!("{}", result.message);
+    }
+    Ok(())
+}
+
+fn tray_install(tray: &TrayRun, dir: &Path, exe: &Path) -> UpgradeResult {
+    let failed = |message: String| UpgradeResult {
+        status: "failed".to_owned(),
+        version: String::new(),
+        build: String::new(),
+        message,
+    };
+    if let Err(message) = wait_for_exit(tray.wait_pid, Duration::from_secs(120)) {
+        return failed(message);
+    }
+    let _lock = match UpgradeLock::acquire(dir) {
+        Ok(lock) => lock,
+        Err(message) => return failed(message),
+    };
+    // The same stale-exe cleanup as the CLI path.
+    let stale = dir.join(OLD_EXE_FILE);
+    if stale.is_file() && stale != exe {
+        let _ = fs::remove_file(&stale);
+    }
+    let checked = match check(dir, None, None) {
+        Ok(checked) => checked,
+        Err(error) => return failed(format!("{error:#}")),
+    };
+    let (manifest, asset) = match &checked.outcome {
+        CheckOutcome::UpToDate | CheckOutcome::ChannelOlder { .. } => {
+            return UpgradeResult {
+                status: "stale".to_owned(),
+                version: checked.local.version.clone(),
+                build: checked.local.build.clone(),
+                message: "Hex was already up to date by the time the update ran.".to_owned(),
+            };
+        }
+        CheckOutcome::Available { manifest, asset } => (manifest, asset),
+    };
+    if let Some(expect) = &tray.expect_build
+        && expect != &manifest.build
+    {
+        return UpgradeResult {
+            status: "stale".to_owned(),
+            version: manifest.version.clone(),
+            build: manifest.build.clone(),
+            message: format!(
+                "The {} channel moved to build {} after the check; nothing was installed. Check again from the tray.",
+                checked.channel, manifest.build
+            ),
+        };
+    }
+    let scratch = std::env::temp_dir().join(format!("hex-haas-upgrade-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&scratch);
+    let outcome = fs::create_dir_all(&scratch)
+        .wrap_err("cannot create the upgrade scratch folder")
+        .and_then(|()| {
+            download_verify_and_swap(&checked.channel, &checked.local.version, asset, dir, exe, &scratch)
+        });
+    let _ = fs::remove_dir_all(&scratch);
+    match outcome {
+        Ok(()) => UpgradeResult {
+            status: "updated".to_owned(),
+            version: manifest.version.clone(),
+            build: manifest.build.clone(),
+            message: String::new(),
+        },
+        Err(error) => failed(format!("{error:#}")),
+    }
+}
+
+/// Waits until `pid` exits. A pid that cannot be opened is already gone
+/// (or not ours to watch); either way the files it held are free.
+fn wait_for_exit(pid: u32, timeout: Duration) -> Result<(), String> {
+    use windows_sys::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+    };
+    // SAFETY: the handle is closed before returning and nothing keeps it.
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+    if handle.is_null() {
+        return Ok(());
+    }
+    let waited = unsafe { WaitForSingleObject(handle, timeout.as_millis() as u32) };
+    unsafe { CloseHandle(handle) };
+    match waited {
+        WAIT_OBJECT_0 => Ok(()),
+        WAIT_TIMEOUT => Err(format!(
+            "Hex (process {pid}) did not exit within {} seconds; nothing was installed.",
+            timeout.as_secs()
+        )),
+        other => Err(format!("waiting for Hex to exit failed ({other})")),
+    }
+}
+
+fn process_alive(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+    };
+    // SAFETY: the handle is closed before returning and nothing keeps it.
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+    if handle.is_null() {
+        return false;
+    }
+    let waited = unsafe { WaitForSingleObject(handle, 0) };
+    unsafe { CloseHandle(handle) };
+    waited == WAIT_TIMEOUT
+}
+
+/// Serializes tray installs into one folder. The lock file names its
+/// owner's pid, so a crashed owner's lock is taken over, not stuck.
+struct UpgradeLock(PathBuf);
+
+impl UpgradeLock {
+    fn acquire(dir: &Path) -> Result<Self, String> {
+        let path = dir.join(LOCK_FILE);
+        for _ in 0..2 {
+            match OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(mut file) => {
+                    let _ = writeln!(file, "{}", std::process::id());
+                    return Ok(Self(path));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let owner: Option<u32> = fs::read_to_string(&path)
+                        .ok()
+                        .and_then(|text| text.trim().parse().ok());
+                    match owner {
+                        Some(pid) if process_alive(pid) => {
+                            return Err(format!(
+                                "another haas-upgrade (process {pid}) is already updating this install."
+                            ));
+                        }
+                        _ => {
+                            let _ = fs::remove_file(&path);
+                        }
+                    }
+                }
+                Err(error) => {
+                    return Err(format!("cannot take the upgrade lock: {error}"));
+                }
+            }
+        }
+        Err("cannot take the upgrade lock.".to_owned())
+    }
+}
+
+impl Drop for UpgradeLock {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
+/// Starts the (possibly just replaced) hex.exe in `dir`, detached, with
+/// no console handles: the relaunched Hex is a fresh GUI start.
+fn spawn_relaunch(dir: &Path) -> Result<()> {
+    use std::os::windows::process::CommandExt;
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    Command::new(dir.join("hex.exe"))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(DETACHED_PROCESS)
+        .spawn()
+        .wrap_err("cannot start hex.exe")?;
+    Ok(())
+}
+
+/// The helper's last-resort report: it has no console, and when even the
+/// relaunch failed, no Hex will read the result file.
+pub(crate) fn message_box(text: &str, error: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MessageBoxW,
+    };
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (text, title) = (wide(text), wide("Hex"));
+    let flags = MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION };
+    // SAFETY: both strings are NUL-terminated UTF-16 that outlive the call.
+    unsafe {
+        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), flags);
+    }
 }

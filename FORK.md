@@ -129,6 +129,7 @@ Releases に `Hex-Haas-<version>-windows-x64.zip`（GPU版）、
 - 各パッケージの zip には `haas-build.json`（variant / channel / version / build）が入り、各リリースには `manifest.json` が付きます。
 - 導入済み端末での更新は、Hex を終了してから配置フォルダーで `hex haas-upgrade --yes` を実行します。自分のチャンネルの最新 `manifest.json` と比べて新しければ、同じバリアントの zip をダウンロードし、サイズと SHA-256 を検証してからファイルを入れ替えます。`--check` は確認のみ、インストールには `--yes` が必須です（対話プロンプトはありません。hex.exe が GUI サブシステムのため、ターミナルから起動してもシェルが待ち合わせずキー入力が競合するので、確認はフラグで受けます）、`--channel daily|stable` はチャンネルの一時上書きです。`--yes` で入るのは実行時点の最新です。スクリプトから実行する場合は stdin から何も読みません。完了や終了コードを見たいときは `Start-Process -Wait` などで待ち合わせてください。
 - チャンネルはパッケージ側で決まります。タグ版は stable（最新の `hex-v*` リリースを追う）、デイリー版は daily（`haas-daily` を追う）。
+- トレイからも更新できます。起動時に自動で確認し、タスクトレイのメニューに Haas アップデートの項目（確認／インストール）が出ます。インストールを選ぶと Hex はいったん終了し、裏で起動したヘルパー（`hex haas-upgrade --wait-pid … --relaunch`、内部用フラグ）が終了を待って入れ替えてから Hex を起動し直します。結果は配置フォルダーの `haas-upgrade-result.json` に残り、再起動した Hex が一度だけダイアログで知らせます（ログイン項目による非表示起動では消費だけして表示しません）。確認時に提示した build と実行時点の最新 build が変わっていたら、ヘルパーは入れ替えず、その旨を結果に残します。
 - `haas-build.json` がない旧パッケージ（v3.3.1まで）は、初回だけ `hex haas-upgrade --variant gpu --yes` のように、バリアントを指定して `--yes` で実行してください（CPU版は `--variant cpu`、ARM64版は `--variant arm64`）。以後はマーカーで自動判定されます。
 - 入れ替えの際、実行中の `hex.exe` は `hex.exe.upgrade-old` に退避してから差し替えます（古いファイルは次回以降の実行時に削除を試みます）。配置フォルダーへの書き込み権限が必要です。Hex 本体が起動中だと `speech.exe` / `speech.dll` のロックで入れ替え前に停止します。
 

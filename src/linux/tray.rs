@@ -235,6 +235,9 @@ fn perform(host: &HostHandle, published: &Published, command: TrayCommand) {
         TrayCommand::CopyLastMeeting => crate::meeting::runtime::copy_last_transcript()
             .map_err(|error| color_eyre::eyre::eyre!(error)),
         TrayCommand::Show | TrayCommand::Quit => Ok(()),
+        // (Haas fork) The Haas update item is Windows-only and never
+        // renders on Linux.
+        TrayCommand::HaasUpdate => Ok(()),
     };
     if let Err(error) = result {
         tracing::warn!(

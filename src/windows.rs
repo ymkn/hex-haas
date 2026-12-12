@@ -4,6 +4,7 @@ pub(crate) mod context;
 pub(crate) mod dictation;
 pub(crate) mod full_screen;
 pub(crate) mod gpu_fallback;
+pub(crate) mod haas_tray;
 pub(crate) mod haas_upgrade;
 pub(crate) mod input;
 pub(crate) mod login_item;
@@ -108,6 +109,17 @@ enum Command {
         /// Variant to install, gpu, cpu or arm64 (needed once for packages without haas-build.json).
         #[arg(long)]
         variant: Option<String>,
+        /// (Internal) Wait for this process id to exit before installing:
+        /// the tray's install hand-off.
+        #[arg(long, hide = true)]
+        wait_pid: Option<u32>,
+        /// (Internal) Start Hex again after installing (tray hand-off).
+        #[arg(long, hide = true)]
+        relaunch: bool,
+        /// (Internal) Install only if the channel's build is still this
+        /// one (the build the tray's check offered).
+        #[arg(long, hide = true)]
+        expect_build: Option<String>,
     },
     /// List microphone devices visible through WASAPI.
     Devices,
@@ -186,9 +198,17 @@ pub fn run(shutdown: &'static AtomicBool) -> Result<()> {
         yes,
         channel,
         variant,
+        wait_pid,
+        relaunch,
+        expect_build,
     } = command
     {
-        crate::control::cli::finish(haas_upgrade::run(check, yes, channel, variant));
+        let tray = wait_pid.map(|wait_pid| haas_upgrade::TrayRun {
+            wait_pid,
+            relaunch,
+            expect_build,
+        });
+        crate::control::cli::finish(haas_upgrade::run(check, yes, channel, variant, tray));
     }
     // A headless render (`--snap`) draws fixtures without starting the
     // runtime or touching the data folder, and prints to the terminal that
@@ -210,6 +230,15 @@ pub fn run(shutdown: &'static AtomicBool) -> Result<()> {
         Command::App { hidden, .. } => {
             detach_from_console();
             leave_install_working_directory();
+            // (Haas fork) Report the last tray install's outcome, then
+            // start the tray's automatic update check. A hidden (login
+            // item) start consumes the outcome without the dialog.
+            if hidden {
+                let _ = crate::windows::haas_upgrade::take_result();
+            } else {
+                crate::windows::haas_tray::show_pending_result();
+            }
+            crate::windows::haas_tray::start_auto_check();
             crate::windows::rune::open(event_path, shutdown, hidden)
         }
         Command::Listen { device, selection } => {

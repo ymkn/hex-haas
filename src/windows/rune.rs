@@ -413,6 +413,7 @@ fn run_runtime(
     let mut tray_view = None;
     let mut tray_meetings = None;
     let mut tray_dictation_audio = None;
+    let mut tray_haas_gen = 0_u64;
     indicator.set_position(settings.indicator_position);
     let mut host = WindowsDesktopHost::new(
         event_path,
@@ -495,10 +496,12 @@ fn run_runtime(
             && (changed
                 || tray_view.is_none()
                 || tray_meetings != meetings
-                || tray_dictation_audio != dictation_audio)
+                || tray_dictation_audio != dictation_audio
+                || tray_haas_gen != crate::windows::haas_tray::generation())
         {
             tray_meetings = meetings;
             tray_dictation_audio = dictation_audio;
+            tray_haas_gen = crate::windows::haas_tray::generation();
             let view = tray_view_for(&published, dictation_audio);
             if tray_view.as_ref() != Some(&view) {
                 tray.set_tooltip(view.tooltip());
@@ -732,7 +735,7 @@ impl crate::control::host::Host for WindowsControl {
 
 /// What the tray shows for what the runtime published.
 fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayView {
-    TrayView {
+    let mut view = TrayView {
         meetings: crate::meeting::runtime::tray_state(),
         dictation_audio,
         ..TrayView::new(
@@ -745,7 +748,10 @@ fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayVi
                 crate::transcription::models::is_installed,
             ),
         )
-    }
+    };
+    // (Haas fork) The tray's Haas update item follows its own state.
+    view.haas_update = crate::windows::haas_tray::item();
+    view
 }
 
 /// Gives the window the executable's embedded icon (resource 1, see
@@ -992,6 +998,13 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
         rune::TrayEvent::Menu(id) => match TrayCommand::from_id(&id) {
             Some(TrayCommand::Show) => window.open(),
             Some(TrayCommand::Quit) => window.quit(),
+            Some(TrayCommand::HaasUpdate) => {
+                // Quits Hex when the install hand-off starts; the
+                // helper installs and relaunches it.
+                if crate::windows::haas_tray::on_command() {
+                    window.quit();
+                }
+            }
             Some(
                 command @ (TrayCommand::RecordMeeting
                 | TrayCommand::StopMeeting

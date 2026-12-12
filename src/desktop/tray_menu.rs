@@ -63,6 +63,9 @@ mod tray {
         UseModel(TranscriptionModelId),
         /// The update item: restart into it, download it, or switch channel.
         Update,
+        /// (Haas fork) The Windows tray's Haas update item: check for a
+        /// Haas update, or install the one the check found.
+        HaasUpdate,
         ToggleListening,
         Quit,
         RecordMeeting,
@@ -79,6 +82,7 @@ mod tray {
                 "paste-last" => Self::PasteLast,
                 "copy-last-dictation-audio" => Self::CopyLastDictationAudio,
                 "update" => Self::Update,
+                "haas-update" => Self::HaasUpdate,
                 "toggle" => Self::ToggleListening,
                 "quit" => Self::Quit,
                 "meeting-record" => Self::RecordMeeting,
@@ -101,12 +105,23 @@ mod tray {
         Transcribing,
     }
 
+    /// (Haas fork) The Haas update item the Windows tray adds: its label
+    /// and whether it can be picked. Other trays never set it, and Windows
+    /// sets it only on installs carrying a Haas build marker.
+    #[derive(Clone, Debug, Eq, PartialEq)]
+    pub(crate) struct HaasUpdateItem {
+        pub(crate) label: String,
+        pub(crate) enabled: bool,
+    }
+
     /// Everything the tray shows.
     #[derive(Clone, Debug, Default, Eq, PartialEq)]
     pub(crate) struct TrayView {
         pub(crate) listening: bool,
         pub(crate) state: Option<VoiceState>,
         pub(crate) update: Option<crate::updater::UpdateOffer>,
+        /// (Haas fork) The Windows tray's Haas update item.
+        pub(crate) haas_update: Option<HaasUpdateItem>,
         pub(crate) models: Vec<ModelMenuEntry>,
         /// `None` while Meetings is off.
         pub(crate) meetings: Option<MeetingTray>,
@@ -126,6 +141,7 @@ mod tray {
                 listening,
                 state: state.filter(|_| listening),
                 update: crate::updater::offer(update),
+                haas_update: None,
                 models,
                 meetings: None,
                 dictation_audio: None,
@@ -231,6 +247,11 @@ mod tray {
                     TrayItem::action("update", offer.label.clone())
                 }
             }));
+            if let Some(haas) = &self.haas_update {
+                menu.push(
+                    TrayItem::action("haas-update", haas.label.clone()).enabled(haas.enabled),
+                );
+            }
             menu.push(TrayItem::action("toggle", tr("Enable / Disable Hex")));
             menu.push(TrayItem::action("quit", tr("Quit Hex")));
             menu
