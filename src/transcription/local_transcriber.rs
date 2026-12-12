@@ -745,7 +745,8 @@ impl LocalTranscriber {
             variant,
             "loaded local transcription model"
         );
-        let session = OfflineGgufSession::new(model)?;
+        let mut session = OfflineGgufSession::new(model)?;
+        session.limit_auto_languages(&definition, &selection.language);
         let mut transcriber = Self {
             session: LocalSession::Gguf(session),
             selection: selection.clone(),
@@ -1009,6 +1010,20 @@ impl LocalTranscriber {
         self.timed(&samples)
     }
 
+    /// [`Self::transcribe_segments`] in `language` for this run only, on the
+    /// weights already loaded (Labs › Transcribe meetings again).
+    pub(crate) fn transcribe_segments_in(
+        &mut self,
+        samples: Vec<f32>,
+        language: &str,
+    ) -> Result<crate::transcription::transcript::Transcript> {
+        let hint = crate::transcription::models::language_hint(self.selection.model, language);
+        let saved = std::mem::replace(&mut self.options.language, hint);
+        let result = self.transcribe_segments(samples);
+        self.options.language = saved;
+        result
+    }
+
     /// Text, segments, and words, in chunks the model takes whole.
     fn timed(&mut self, samples: &[f32]) -> Result<crate::transcription::transcript::Transcript> {
         match self.timed_here(samples) {
@@ -1229,13 +1244,26 @@ impl LocalTranscriber {
     }
 
     pub fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
+        self.transcribe_with_language(samples)
+            .map(|heard| heard.text)
+    }
+
+    /// [`Self::transcribe`] with the language the model reported hearing.
+    pub fn transcribe_with_language(
+        &mut self,
+        samples: &[f32],
+    ) -> Result<crate::transcription::Heard> {
         let run = |this: &mut Self| match &mut this.session {
             LocalSession::Gguf(session) => {
                 session.transcribe_chunked(samples, &this.options, this.max_audio_samples)
             }
             #[cfg(target_os = "windows")]
-            LocalSession::SpeechCpp(worker) => worker.transcribe(samples),
-            LocalSession::CloudApi(session) => session.transcribe(samples),
+            LocalSession::SpeechCpp(worker) => {
+                worker.transcribe(samples).map(crate::transcription::Heard::from)
+            }
+            LocalSession::CloudApi(session) => {
+                session.transcribe(samples).map(crate::transcription::Heard::from)
+            }
         };
         match run(self) {
             Err(error) if self.gpu_failed(&error) => {

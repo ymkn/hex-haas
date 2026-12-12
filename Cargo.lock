@@ -2506,11 +2506,12 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hex"
-version = "3.7.0-haas.1"
+version = "3.8.1-haas.1"
 dependencies = [
  "anyhow",
  "arboard",
  "base64 0.23.1",
+ "bitflags 2.13.2",
  "block2 0.6.2",
  "capture-core",
  "cc",
@@ -7445,7 +7446,7 @@ dependencies = [
 [[package]]
 name = "transcribe-cpp"
 version = "0.6.0"
-source = "git+https://github.com/anomalyco/transcribe.cpp?rev=48a100638f108a5c65ebce08658fb05a08cdf000#48a100638f108a5c65ebce08658fb05a08cdf000"
+source = "git+https://github.com/anomalyco/transcribe.cpp?rev=e5570b1e4584eacfb075d245366dc22a940e0f6e#e5570b1e4584eacfb075d245366dc22a940e0f6e"
 dependencies = [
  "log",
  "thiserror 2.0.21",
@@ -7456,7 +7457,7 @@ dependencies = [
 [[package]]
 name = "transcribe-cpp-sys"
 version = "0.6.0"
-source = "git+https://github.com/anomalyco/transcribe.cpp?rev=48a100638f108a5c65ebce08658fb05a08cdf000#48a100638f108a5c65ebce08658fb05a08cdf000"
+source = "git+https://github.com/anomalyco/transcribe.cpp?rev=e5570b1e4584eacfb075d245366dc22a940e0f6e#e5570b1e4584eacfb075d245366dc22a940e0f6e"
 dependencies = [
  "cmake",
  "serde_json",
@@ -7465,7 +7466,7 @@ dependencies = [
 [[package]]
 name = "transcribe-cpp-types"
 version = "0.6.0"
-source = "git+https://github.com/anomalyco/transcribe.cpp?rev=48a100638f108a5c65ebce08658fb05a08cdf000#48a100638f108a5c65ebce08658fb05a08cdf000"
+source = "git+https://github.com/anomalyco/transcribe.cpp?rev=e5570b1e4584eacfb075d245366dc22a940e0f6e#e5570b1e4584eacfb075d245366dc22a940e0f6e"
 
 [[package]]
 name = "transcribe-rs"

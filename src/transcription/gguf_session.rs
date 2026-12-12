@@ -15,7 +15,7 @@ use crate::transcription::models::{
     AUTO_LANGUAGE, ModelDefinition, ModelRuntime, TranscriptionSelection,
 };
 use crate::transcription::stream_tuning::{StreamCache, StreamMenus, StreamTuning};
-use crate::transcription::transcript::TimestampLevel;
+use crate::transcription::transcript::{Heard, TimestampLevel};
 
 /// 8 s of audio reaches every stream window shape a dictation can use (the
 /// left context grows to 5.6 s), so the GPU driver compiles those kernels
@@ -185,7 +185,8 @@ fn skips_speechless_terms_run(vocabulary: VocabularySlot, kind: RunKind, samples
 /// it: only a whole-clip run on a model that read the vocabulary as a prompt
 /// or term list (Whisper, Qwen3-ASR), or on a model with no vocabulary slot
 /// whose spellings are corrected anyway (`spellings_only`: Cohere Transcribe
-/// 2 with Labs › Vocabulary for Cohere 2 on). Parakeet's bias
+/// 2, GigaAM, SenseVoice, or a CTC head with Labs › Misheard as for every
+/// model on). Parakeet's bias
 /// already swaps the exact spelling in the engine.
 fn corrects_sounds_like(vocabulary: VocabularySlot, kind: RunKind, spellings_only: bool) -> bool {
     kind.takes_vocabulary()
@@ -225,6 +226,9 @@ pub(crate) struct OfflineGgufSession {
     /// Whether the model's family can stream at all, whatever device it
     /// loaded on, read once from its capabilities.
     supports_streaming: bool,
+    /// What a dictation's whole-clip run on Auto can be limited to (Labs ›
+    /// Only my languages); `None` for a model or language that can't be.
+    languages: Option<crate::transcription::auto_languages::ModelLanguages>,
 }
 
 impl OfflineGgufSession {
@@ -256,7 +260,46 @@ impl OfflineGgufSession {
             stream_menus_read: false,
             stream_path: None,
             supports_streaming,
+            languages: None,
         })
+    }
+
+    /// Lets a dictation's whole-clip runs on Auto be limited to the chosen
+    /// languages `definition` knows (Labs › Only my languages).
+    pub(crate) fn limit_auto_languages(&mut self, definition: &ModelDefinition, language: &str) {
+        let engine = self
+            .model
+            .capabilities()
+            .ok()
+            .map(|capabilities| capabilities.allowed_languages.into());
+        self.languages = crate::transcription::auto_languages::ModelLanguages::for_selection(
+            definition, language, engine,
+        );
+    }
+
+    /// `options` limited to the chosen languages (Labs › Only my languages),
+    /// read now so a change applies from the next run, with the limit it got.
+    /// Only a dictation on Auto is limited; a run given a language isn't.
+    fn with_auto_languages<'a>(
+        &self,
+        options: Cow<'a, transcribe_cpp::RunOptions>,
+    ) -> (
+        Cow<'a, transcribe_cpp::RunOptions>,
+        Option<crate::transcription::auto_languages::LanguageLimit>,
+    ) {
+        let limit = self
+            .languages
+            .as_ref()
+            .filter(|_| options.language.is_none())
+            .and_then(|languages| languages.limit());
+        match limit {
+            Some(limit) => {
+                let mut limited = options.into_owned();
+                crate::transcription::auto_languages::apply(&mut limited, &limit);
+                (Cow::Owned(limited), Some(limit))
+            }
+            None => (options, None),
+        }
     }
 
     /// `options` with the vocabulary added, read now so a settings change
@@ -497,7 +540,15 @@ impl OfflineGgufSession {
             None => self.model.session_with(&self.options)?,
         };
         session.set_cancel_token(cancel);
-        let options = self.with_vocabulary(options, true);
+        // A live dictation on a Parakeet-decoded head blocks the scripts the
+        // chosen languages don't use as it streams (Nemotron 3.5 on Auto).
+        let (options, limit) = self.with_auto_languages(self.with_vocabulary(options, true));
+        if let Some(limit) = &limit {
+            tracing::info!(
+                allowed = limit.allowed.join(","),
+                "streaming an Auto dictation among the chosen languages"
+            );
+        }
         let result = session
             .stream(&options, stream_options)
             .map(|mut stream| drive(&mut stream));
@@ -564,15 +615,20 @@ impl OfflineGgufSession {
             true => self.with_vocabulary(options, false),
             false => Cow::Borrowed(options),
         };
+        // Labs › Only my languages; a warm-up is left alone.
+        let (options, limit) = match kind {
+            RunKind::Transcript => self.with_auto_languages(options),
+            RunKind::Warmup => (options, None),
+        };
         // Parakeet's engine bias already writes a term in place of an exact
         // "sounds like" spelling; a prompt model needs the spelling corrected
         // after the run instead, and a model with no vocabulary slot doesn't
         // get the list at all unless its spellings are corrected anyway
-        // (Cohere Transcribe 2, Labs).
+        // (Labs › Misheard as for every model).
         let correct_spellings = corrects_sounds_like(
             self.vocabulary,
             kind,
-            crate::dictation::vocabulary::corrects_spellings_only(&self.architecture),
+            crate::dictation::vocabulary::corrects_spellings_only(),
         );
         let result = salvage_recoverable_outcome(session.run(samples, &options), kind).map(
             |mut transcript| {
@@ -586,10 +642,25 @@ impl OfflineGgufSession {
                 {
                     drop_vocabulary_echo(&mut transcript, &options.vocabulary);
                 }
+                if let (Some(languages), Some(limit)) = (&self.languages, &limit) {
+                    languages.heard(
+                        limit,
+                        &crate::transcription::auto_languages::pick(&transcript),
+                    );
+                }
                 drop_subtitle_credit(&mut transcript);
                 tidy_cjk_spacing(&mut transcript);
                 if correct_spellings {
                     crate::dictation::vocabulary::correct_sounds_like(&mut transcript);
+                }
+                if kind.takes_vocabulary() {
+                    // Labs › Sound-alike vocabulary, for every model.
+                    let language = transcript
+                        .language
+                        .clone()
+                        .or_else(|| options.language.clone())
+                        .unwrap_or_default();
+                    crate::dictation::vocabulary::correct_sound_alikes(&mut transcript, &language);
                 }
                 transcript
             },
@@ -641,7 +712,7 @@ impl OfflineGgufSession {
         samples: &[f32],
         options: &transcribe_cpp::RunOptions,
         max_audio_samples: Option<usize>,
-    ) -> Result<String> {
+    ) -> Result<Heard> {
         let (audio, _) = self.whisper_audio(samples);
         let samples = audio.as_ref();
         let Some(max_samples) =
@@ -649,10 +720,11 @@ impl OfflineGgufSession {
         else {
             return self
                 .run(samples, options)
-                .map(|transcript| transcript.text)
+                .map(|transcript| Heard::new(transcript.text, transcript.language))
                 .wrap_err("transcription failed");
         };
         let mut output = Vec::new();
+        let mut languages = Vec::new();
         for range in chunk_ranges(samples, max_samples) {
             let samples = &samples[range];
             if job_cancel().is_some_and(|cancel| cancel.is_cancelled()) {
@@ -671,11 +743,17 @@ impl OfflineGgufSession {
             let text = transcript.text.trim();
             if !text.is_empty() {
                 output.push(text.to_string());
+                languages.push(transcript.language);
             }
         }
-        Ok(crate::transcription::cjk_spacing::tidy(
-            &crate::transcription::cjk_spacing::join_pieces(output.iter().map(String::as_str)),
-        ))
+        Ok(Heard {
+            text: crate::transcription::cjk_spacing::tidy(
+                &crate::transcription::cjk_spacing::join_pieces(output.iter().map(String::as_str)),
+            ),
+            language: crate::transcription::transcript::agreed_language(
+                languages.iter().map(Option::as_deref),
+            ),
+        })
     }
 
     /// [`Self::transcribe_chunked`] with the model's own segment and word
