@@ -237,7 +237,7 @@ fn perform(host: &HostHandle, published: &Published, command: TrayCommand) {
         TrayCommand::Show | TrayCommand::Quit => Ok(()),
         // (Haas fork) The Haas update item is Windows-only and never
         // renders on Linux.
-        TrayCommand::HaasUpdate => Ok(()),
+        TrayCommand::HaasUpdate | TrayCommand::HaasInstall => Ok(()),
     };
     if let Err(error) = result {
         tracing::warn!(

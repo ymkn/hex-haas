@@ -750,7 +750,16 @@ fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayVi
         )
     };
     // (Haas fork) The tray's Haas update item follows its own state.
-    view.haas_update = crate::windows::haas_tray::item();
+    // Installing quits Hex, so the install form is held while a meeting
+    // is recording or stopping, like Restart to update is.
+    let hold_install = matches!(
+        view.meetings,
+        Some(
+            crate::desktop::tray_menu::MeetingTray::Recording
+                | crate::desktop::tray_menu::MeetingTray::Stopping
+        )
+    );
+    view.haas_update = crate::windows::haas_tray::item(hold_install);
     view
 }
 
@@ -998,10 +1007,11 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
         rune::TrayEvent::Menu(id) => match TrayCommand::from_id(&id) {
             Some(TrayCommand::Show) => window.open(),
             Some(TrayCommand::Quit) => window.quit(),
-            Some(TrayCommand::HaasUpdate) => {
+            Some(TrayCommand::HaasUpdate) => crate::windows::haas_tray::on_check(),
+            Some(TrayCommand::HaasInstall) => {
                 // Quits Hex when the install hand-off starts; the
                 // helper installs and relaunches it.
-                if crate::windows::haas_tray::on_command() {
+                if crate::windows::haas_tray::on_install() {
                     window.quit();
                 }
             }
@@ -1057,6 +1067,8 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                     }
                     TrayCommand::Show
                     | TrayCommand::Quit
+                    | TrayCommand::HaasUpdate
+                    | TrayCommand::HaasInstall
                     | TrayCommand::RecordMeeting
                     | TrayCommand::StopMeeting
                     | TrayCommand::CopyLastMeeting

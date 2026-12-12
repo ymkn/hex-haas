@@ -84,8 +84,9 @@ pub fn run(
     tray: Option<TrayRun>,
 ) -> u8 {
     let result = match tray {
-        Some(tray) => execute_tray(tray),
-        None => execute(check_only, yes, channel, variant),
+        // --check keeps its report-only meaning even with tray flags.
+        Some(tray) if !check_only => execute_tray(tray),
+        _ => execute(check_only, yes, channel, variant),
     };
     match result {
         Ok(()) => 0,
@@ -115,6 +116,14 @@ fn execute(
         let _ = fs::remove_file(&stale);
     }
 
+    // The installed line prints before the fetch, as it always has:
+    // a failed check still leaves the user knowing what is installed.
+    if let Ok(installed) = read_marker(&dir, variant_arg.as_deref()) {
+        println!(
+            "Installed: Hex Haas {} ({} channel, {} build)",
+            installed.version, installed.variant, installed.build
+        );
+    }
     let checked = check(&dir, channel_arg.as_deref(), variant_arg.as_deref())?;
     let local = &checked.local;
     let channel = &checked.channel;
@@ -128,10 +137,6 @@ fn execute(
         rerun.push_str(&format!(" --variant {variant}"));
     }
 
-    println!(
-        "Installed: Hex Haas {} ({} channel, {} build)",
-        local.version, local.variant, local.build
-    );
     let (manifest, asset) = match &checked.outcome {
         CheckOutcome::ChannelOlder { version } => {
             println!("The {channel} channel is older ({version}); nothing to do.");
@@ -588,7 +593,6 @@ fn execute_tray(tray: TrayRun) -> Result<()> {
         .ok_or_else(|| eyre!("hex.exe has no parent folder"))?
         .to_path_buf();
     let result = tray_install(&tray, &dir, &exe);
-    write_result(&dir, &result);
     if tray.relaunch {
         if let Err(error) = spawn_relaunch(&dir) {
             message_box(
@@ -615,12 +619,31 @@ fn tray_install(tray: &TrayRun, dir: &Path, exe: &Path) -> UpgradeResult {
         message,
     };
     if let Err(message) = wait_for_exit(tray.wait_pid, Duration::from_secs(120)) {
-        return failed(message);
+        let result = failed(message);
+        write_result(dir, &result);
+        return result;
     }
     let _lock = match UpgradeLock::acquire(dir) {
         Ok(lock) => lock,
-        Err(message) => return failed(message),
+        Err(message) => {
+            let result = failed(message);
+            write_result(dir, &result);
+            return result;
+        }
     };
+    // The result is written while the lock is held, so a competing
+    // helper's result cannot slip in between the install and the write.
+    let result = tray_install_locked(tray, dir, exe, &failed);
+    write_result(dir, &result);
+    result
+}
+
+fn tray_install_locked(
+    tray: &TrayRun,
+    dir: &Path,
+    exe: &Path,
+    failed: &impl Fn(String) -> UpgradeResult,
+) -> UpgradeResult {
     // The same stale-exe cleanup as the CLI path.
     let stale = dir.join(OLD_EXE_FILE);
     if stale.is_file() && stale != exe {
@@ -683,6 +706,9 @@ fn wait_for_exit(pid: u32, timeout: Duration) -> Result<(), String> {
     // SAFETY: the handle is closed before returning and nothing keeps it.
     let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
     if handle.is_null() {
+        // Gone, or already on its way out: give its files a moment to
+        // be released before the swap's lock preflight judges them.
+        std::thread::sleep(Duration::from_secs(2));
         return Ok(());
     }
     let waited = unsafe { WaitForSingleObject(handle, timeout.as_millis() as u32) };
@@ -751,7 +777,15 @@ impl UpgradeLock {
 
 impl Drop for UpgradeLock {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        // Remove only our own lock: a taken-over lock is its new
+        // owner's to drop.
+        let ours = fs::read_to_string(&self.0)
+            .ok()
+            .and_then(|text| text.trim().parse::<u32>().ok())
+            == Some(std::process::id());
+        if ours {
+            let _ = fs::remove_file(&self.0);
+        }
     }
 }
 

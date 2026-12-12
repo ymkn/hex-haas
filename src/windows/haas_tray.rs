@@ -22,6 +22,8 @@ enum State {
     Checking,
     Current { version: String },
     Available { version: String, build: String },
+    /// The install hand-off has started; Hex is on its way out.
+    Installing,
     Failed,
 }
 
@@ -42,20 +44,31 @@ pub(crate) fn generation() -> u64 {
 
 /// The tray item for the current state, or None when this install has
 /// no Haas build marker (pre-marker packages keep the CLI bootstrap).
-pub(crate) fn item() -> Option<HaasUpdateItem> {
+/// `hold_install` disables the install form (a meeting is recording:
+/// installing quits Hex), mirroring how Restart to update is held.
+pub(crate) fn item(hold_install: bool) -> Option<HaasUpdateItem> {
     if !haas_upgrade::marker_present() {
         return None;
     }
-    let (label, enabled) = match &*STATE.lock().unwrap() {
-        State::Idle => (tr("Check for Haas updates").to_owned(), true),
-        State::Checking => (tr("Checking for Haas updates…").to_owned(), false),
-        State::Current { version } => (format!("{} ({version})", tr("Haas is up to date")), true),
-        State::Available { version, .. } => {
-            (format!("{} ({version})", tr("Install Haas update")), true)
+    let (label, enabled, install) = match &*STATE.lock().unwrap() {
+        State::Idle => (tr("Check for Haas updates").to_owned(), true, false),
+        State::Checking => (tr("Checking for Haas updates…").to_owned(), false, false),
+        State::Current { version } => {
+            (format!("{} ({version})", tr("Haas is up to date")), true, false)
         }
-        State::Failed => (tr("Haas update check failed — retry").to_owned(), true),
+        State::Available { version, .. } => (
+            format!("{} ({version})", tr("Install Haas update")),
+            !hold_install,
+            true,
+        ),
+        State::Installing => (tr("Installing Haas update…").to_owned(), false, false),
+        State::Failed => (tr("Haas update check failed — retry").to_owned(), true, false),
     };
-    Some(HaasUpdateItem { label, enabled })
+    Some(HaasUpdateItem {
+        label,
+        enabled,
+        install,
+    })
 }
 
 /// The once-at-startup automatic check.
@@ -96,24 +109,30 @@ fn request_check() {
     }
 }
 
-/// The tray item was picked. With an update waiting, this starts the
-/// install hand-off and returns true: the caller quits Hex, and the
-/// helper takes it from there. Otherwise it (re)runs the check.
-pub(crate) fn on_command() -> bool {
+/// The tray item's check form was picked: (re)run the check.
+pub(crate) fn on_check() {
+    request_check();
+}
+
+/// The tray item's install form was picked. Starts the install
+/// hand-off and returns true: the caller quits Hex, and the helper
+/// takes it from there. Any other state is a stale menu event and
+/// does nothing.
+pub(crate) fn on_install() -> bool {
     let available = match &*STATE.lock().unwrap() {
         State::Available { build, .. } => Some(build.clone()),
         _ => None,
     };
     match available {
         Some(build) => begin_install(&build),
-        None => {
-            request_check();
-            false
-        }
+        None => false,
     }
 }
 
 fn begin_install(expect_build: &str) -> bool {
+    // Claim the hand-off first, so a second pick (or a queued event)
+    // cannot start another helper.
+    set(State::Installing);
     use std::os::windows::process::CommandExt;
     const DETACHED_PROCESS: u32 = 0x0000_0008;
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;

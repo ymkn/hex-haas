@@ -63,9 +63,13 @@ mod tray {
         UseModel(TranscriptionModelId),
         /// The update item: restart into it, download it, or switch channel.
         Update,
-        /// (Haas fork) The Windows tray's Haas update item: check for a
-        /// Haas update, or install the one the check found.
+        /// (Haas fork) The Windows tray's Haas update item in its check
+        /// form: run (or retry) the update check.
         HaasUpdate,
+        /// (Haas fork) The Windows tray's Haas update item in its install
+        /// form: install the update the check found. A separate id from
+        /// the check form, so a queued check event can never install.
+        HaasInstall,
         ToggleListening,
         Quit,
         RecordMeeting,
@@ -83,6 +87,7 @@ mod tray {
                 "copy-last-dictation-audio" => Self::CopyLastDictationAudio,
                 "update" => Self::Update,
                 "haas-update" => Self::HaasUpdate,
+                "haas-install" => Self::HaasInstall,
                 "toggle" => Self::ToggleListening,
                 "quit" => Self::Quit,
                 "meeting-record" => Self::RecordMeeting,
@@ -112,6 +117,8 @@ mod tray {
     pub(crate) struct HaasUpdateItem {
         pub(crate) label: String,
         pub(crate) enabled: bool,
+        /// True renders the item in its install form (`haas-install`).
+        pub(crate) install: bool,
     }
 
     /// Everything the tray shows.
@@ -248,9 +255,8 @@ mod tray {
                 }
             }));
             if let Some(haas) = &self.haas_update {
-                menu.push(
-                    TrayItem::action("haas-update", haas.label.clone()).enabled(haas.enabled),
-                );
+                let id = if haas.install { "haas-install" } else { "haas-update" };
+                menu.push(TrayItem::action(id, haas.label.clone()).enabled(haas.enabled));
             }
             menu.push(TrayItem::action("toggle", tr("Enable / Disable Hex")));
             menu.push(TrayItem::action("quit", tr("Quit Hex")));
