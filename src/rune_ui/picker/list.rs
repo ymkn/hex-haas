@@ -260,7 +260,7 @@ fn model_row(ui: &Ui, p: Paint, entry: &Entry) -> El {
         below = below.child(details);
     }
     if let Some(cloud) = crate::rune_ui::cloud_setup::section(ui, p, def) {
-        copy = copy.child(cloud);
+        below = below.child(cloud);
     }
 
     let copy = col()
