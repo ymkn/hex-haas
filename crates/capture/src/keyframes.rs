@@ -404,7 +404,8 @@ const SPOKEN_CUES: &[(&str, f32, bool)] = &[
 
 fn ends_clause(text: &str, clause_words: usize) -> bool {
     let trimmed = text.trim_end_matches(['"', '\'', '”', '’', ')', ']']);
-    trimmed.ends_with(['.', '!', '?', ';', ':']) || (clause_words >= 3 && trimmed.ends_with(','))
+    trimmed.ends_with(crate::transcribe::SENTENCE_END)
+        || (clause_words >= 3 && trimmed.ends_with(','))
 }
 
 fn word_count(text: &str) -> usize {
@@ -507,8 +508,9 @@ pub fn said_per_keyframe(
             .rposition(|&start| start <= t0.saturating_add(50))
             .unwrap_or(0);
         // ASR words normally include their punctuation; separate punctuation tokens
-        // and contractions should still produce natural text.
-        let attached = unit.starts_with([',', '.', '!', '?', ';', ':', '’', '\'', ')', ']', '”']);
+        // and contractions should still produce natural text. A word that merely
+        // starts with a mark ('Save', .env, :hover) is a word of its own.
+        let attached = closes_previous_word(unit);
         // A separate punctuation token at a keyframe's start ends the one before.
         if attached && text[index].is_empty() && index > 0 {
             index -= 1;
@@ -526,6 +528,21 @@ pub fn said_per_keyframe(
     text.into_iter()
         .map(|text| if text.is_empty() { None } else { Some(text) })
         .collect()
+}
+
+/// Whether a transcript unit joins the text before it without a space: a
+/// standalone punctuation token or a split contraction suffix such as `'s`.
+fn closes_previous_word(unit: &str) -> bool {
+    if !unit.contains(char::is_alphanumeric) {
+        return unit.starts_with(crate::transcribe::SENTENCE_END)
+            || unit.starts_with([',', '、', '’', '\'', ')', ']', '”']);
+    }
+    let suffix = unit
+        .trim_end_matches(crate::transcribe::SENTENCE_END)
+        .trim_end_matches(',')
+        .strip_prefix(['’', '\''])
+        .map(str::to_ascii_lowercase);
+    matches!(suffix.as_deref(), Some("s" | "d" | "m" | "t" | "ve" | "re" | "ll"))
 }
 
 /// Select representative captured frames. Callers use `keyframe_budget` for the
@@ -1810,6 +1827,58 @@ mod tests {
         assert_eq!(
             said_per_keyframe(&[1_000, 5_000], &[], &transcript),
             [Some("Lots of glitches.".into()), Some("Yeah".into())]
+        );
+    }
+
+    #[test]
+    fn full_width_sentence_marks_end_the_caption_they_follow() {
+        // A full stop timed on its own at a keyframe joins the caption it ends.
+        let transcript = TranscriptData {
+            words: words(&[(0, "完了"), (800, "。"), (1_000, "次へ")]),
+            ..Default::default()
+        };
+        assert_eq!(
+            said_per_keyframe(&[0, 800], &[], &transcript),
+            [Some("完了。".into()), Some("次へ".into())]
+        );
+        // A full stop inside a word ends its clause, so the next sentence stays whole.
+        let transcript = TranscriptData {
+            words: words(&[(0, "完了。"), (400, "Next"), (900, "screen")]),
+            ..Default::default()
+        };
+        assert_eq!(
+            said_per_keyframe(&[0, 900], &[], &transcript),
+            [Some("完了。".into()), Some("Next screen".into())]
+        );
+        let segments = crate::transcribe::segments_from_words(&transcript.words);
+        let texts: Vec<_> = segments.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(texts, ["完了。", "Next screen"]);
+    }
+
+    #[test]
+    fn a_word_starting_with_a_mark_stays_with_its_own_caption() {
+        for name in ["'Save'", ".env", ":hover"] {
+            let text = format!("Cancel works. {name} fails.");
+            let (segments, words) = crate::transcribe::spread_words(&text, 0, 4_000);
+            let transcript = TranscriptData {
+                segments,
+                words,
+                text,
+                ..Default::default()
+            };
+            assert_eq!(
+                said_per_keyframe(&[500, 3_250], &[250, 3_000], &transcript),
+                [Some("Cancel works.".into()), Some(format!("{name} fails."))]
+            );
+        }
+        // A split contraction still joins the word before it.
+        let transcript = TranscriptData {
+            words: words(&[(0, "It"), (200, "'s"), (400, "done.")]),
+            ..Default::default()
+        };
+        assert_eq!(
+            said_per_keyframe(&[0, 200], &[], &transcript),
+            [Some("It's".into()), Some("done.".into())]
         );
     }
 }

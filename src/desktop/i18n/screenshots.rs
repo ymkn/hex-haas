@@ -66,6 +66,7 @@ pub(super) fn entries(
             super::rise_and_fall::FRENCH,
             super::window_refresh::FRENCH,
             super::horizon_typing::FRENCH,
+            super::paste_dictation_audio::FRENCH,
             super::vocabulary_spellings::FRENCH,
             super::sound_alike_vocabulary::FRENCH,
             super::only_my_languages::FRENCH,
@@ -75,6 +76,7 @@ pub(super) fn entries(
             super::start_in_menu_bar::FRENCH,
             super::speaker_diarization::FRENCH,
             super::cleanup_language::FRENCH,
+            super::sound_server::FRENCH,
         ],
         Language::Portuguese => &[
             PORTUGUESE,
@@ -119,6 +121,7 @@ pub(super) fn entries(
             super::rise_and_fall::PORTUGUESE,
             super::window_refresh::PORTUGUESE,
             super::horizon_typing::PORTUGUESE,
+            super::paste_dictation_audio::PORTUGUESE,
             super::vocabulary_spellings::PORTUGUESE,
             super::sound_alike_vocabulary::PORTUGUESE,
             super::only_my_languages::PORTUGUESE,
@@ -128,6 +131,7 @@ pub(super) fn entries(
             super::start_in_menu_bar::PORTUGUESE,
             super::speaker_diarization::PORTUGUESE,
             super::cleanup_language::PORTUGUESE,
+            super::sound_server::PORTUGUESE,
         ],
         Language::Russian => &[
             RUSSIAN,
@@ -172,6 +176,7 @@ pub(super) fn entries(
             super::rise_and_fall::RUSSIAN,
             super::window_refresh::RUSSIAN,
             super::horizon_typing::RUSSIAN,
+            super::paste_dictation_audio::RUSSIAN,
             super::vocabulary_spellings::RUSSIAN,
             super::sound_alike_vocabulary::RUSSIAN,
             super::only_my_languages::RUSSIAN,
@@ -181,6 +186,7 @@ pub(super) fn entries(
             super::start_in_menu_bar::RUSSIAN,
             super::speaker_diarization::RUSSIAN,
             super::cleanup_language::RUSSIAN,
+            super::sound_server::RUSSIAN,
         ],
         Language::Hungarian => &[
             HUNGARIAN,
@@ -225,6 +231,7 @@ pub(super) fn entries(
             super::rise_and_fall::HUNGARIAN,
             super::window_refresh::HUNGARIAN,
             super::horizon_typing::HUNGARIAN,
+            super::paste_dictation_audio::HUNGARIAN,
             super::vocabulary_spellings::HUNGARIAN,
             super::sound_alike_vocabulary::HUNGARIAN,
             super::only_my_languages::HUNGARIAN,
@@ -234,6 +241,7 @@ pub(super) fn entries(
             super::start_in_menu_bar::HUNGARIAN,
             super::speaker_diarization::HUNGARIAN,
             super::cleanup_language::HUNGARIAN,
+            super::sound_server::HUNGARIAN,
         ],
         Language::Turkish => &[
             TURKISH,
@@ -278,6 +286,7 @@ pub(super) fn entries(
             super::rise_and_fall::TURKISH,
             super::window_refresh::TURKISH,
             super::horizon_typing::TURKISH,
+            super::paste_dictation_audio::TURKISH,
             super::vocabulary_spellings::TURKISH,
             super::sound_alike_vocabulary::TURKISH,
             super::only_my_languages::TURKISH,
@@ -287,6 +296,7 @@ pub(super) fn entries(
             super::start_in_menu_bar::TURKISH,
             super::speaker_diarization::TURKISH,
             super::cleanup_language::TURKISH,
+            super::sound_server::TURKISH,
         ],
     };
 
