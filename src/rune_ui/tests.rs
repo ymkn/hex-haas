@@ -463,6 +463,26 @@ fn backspace_in_an_optional_recorder_turns_the_shortcut_off() {
     ));
 }
 
+/// Labs › New settings window: no hint under the title; an optional
+/// shortcut's recorder has a ⌫ key that turns it off, and the dictation
+/// shortcut's has none.
+#[test]
+fn the_new_layout_turns_a_shortcut_off_from_its_recorder_key() {
+    let hint = "Press Backspace to turn it off";
+    let mut rt = runtime("portal", true, TALL_SIZE);
+    rt.state.settings.labs.new_settings_window = true;
+    open_advanced(&mut rt, Pane::General);
+    assert!(rt.state.settings.paste_last_hotkey.is_some());
+    tap(&mut rt, "paste-last-hotkey");
+    assert!(!texts(&rt).iter().any(|text| text == hint));
+    tap(&mut rt, "erase");
+    assert_eq!(rt.state.settings.paste_last_hotkey, None);
+    assert!(!matches!(rt.state.capture, Capture::Listening { .. }));
+
+    tap(&mut rt, "dictation-hotkey");
+    assert!(rt.find("erase").is_none());
+}
+
 #[test]
 fn choosing_an_update_channel_saves_it_and_checks_now() {
     let mut rt = runtime("portal", true, GOLDEN_SIZE);
@@ -982,6 +1002,29 @@ fn the_modes_editor_lab_brings_modes_back_to_the_sidebar() {
     settle(&mut rt);
     assert_eq!(rt.state.pane, Pane::Output);
     assert!(rt.find("nav-modes").is_none());
+}
+
+#[test]
+fn translate_controls_change_only_translation_preferences() {
+    let mut rt = runtime("mac-labs-translate", false, PANE_SIZE);
+    assert!(
+        texts_under(&rt, "lab-card-translate")
+            .iter()
+            .any(|text| text == "Dev"),
+        "Translate is a Dev lab"
+    );
+    let dictation = rt.state.settings.dictation_hotkey.clone();
+    tap(&mut rt, "translate-speak");
+    assert!(!rt.state.settings.translate_speak);
+    tap(&mut rt, "translate-target-trigger");
+    tap(&mut rt, "option1");
+    assert_eq!(rt.state.settings.translate_target, "en");
+    assert_eq!(
+        a11y_value(&rt, "translate-target-trigger").as_deref(),
+        Some("English")
+    );
+    assert_eq!(rt.state.settings.dictation_hotkey, dictation);
+    assert!(rt.state.settings.labs.translate);
 }
 
 /// Labs › Neutral voice's Modes row follows the saved switch, not the
@@ -4621,6 +4664,8 @@ fn goldens() {
             "mac-labs",
             "mac-labs-link",
             "mac-labs-yolo-mode",
+            "mac-labs-translate",
+            "mac-translate-result",
             // Labs › Cancel in any mode: Hold's cancel row (issue 3399).
             "hold-cancel",
             "output",

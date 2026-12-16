@@ -11,6 +11,9 @@
 //! none: its state is a fixture.
 
 mod sheet;
+mod tutorial;
+
+pub(super) use self::tutorial::{first_row_key, rows_v2, tutorial_done};
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -18,7 +21,7 @@ use std::time::Duration;
 use rune::{El, Tx, col, row, text};
 
 pub(super) use self::sheet::modal;
-use super::controls::{ButtonKind, METRICS, Paint, card, note, status_dot};
+use super::controls::{ButtonKind, METRICS, Paint, card, icon_row, note, status_dot};
 use super::icons::{BOOK, LIST, SPARKLES};
 use super::lists::{ROW_CONTROL_H, row_button};
 use super::{Modal, Ui};
@@ -126,6 +129,8 @@ pub(super) struct AgentCard {
     copied: Option<Copied>,
     /// Confirmation timer for `copied`.
     copy_timer: rune_kit::CopyButtonState,
+    /// Labs › New settings window: the prompt the finished setup shows.
+    pick: Option<Prompt>,
     error: Option<String>,
     cli_error: Option<String>,
 }
@@ -402,26 +407,27 @@ pub(super) fn section(ui: &Ui, p: Paint) -> El {
             p.danger(),
         ));
     }
-    col()
-        .key("agent-card")
-        .gap(METRICS.label_gap)
+    super::controls::section_stack("agent-card", tune!(p, label_gap, METRICS.label_gap))
         .child(p.section_header(tr("Control with an agent"), header(state, p)))
         .child(body)
 }
 
 /// The label line's end: Manage… and the one-press install while there is
 /// something to install, else the status, which opens the sheet too.
+/// Manage…: a quiet press that opens the setup sheet.
+fn manage_action(p: Paint) -> El {
+    label_action(p, "agent-manage").pr(8.0).child(
+        text(tr("Manage…"))
+            .key("label")
+            .font(p.row_title())
+            .color(p.muted())
+            .group_color(p.text())
+            .a11y_hidden(),
+    )
+}
+
 fn header(state: &AgentCard, p: Paint) -> El {
-    let manage = || {
-        label_action(p, "agent-manage").pr(8.0).child(
-            text(tr("Manage…"))
-                .key("label")
-                .font(p.row_title())
-                .color(p.muted())
-                .group_color(p.text())
-                .a11y_hidden(),
-        )
-    };
+    let manage = || manage_action(p);
     if let Some(step) = state.next_step() {
         return row()
             .key("agent-actions")

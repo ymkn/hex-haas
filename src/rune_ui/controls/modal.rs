@@ -101,12 +101,29 @@ pub(in crate::rune_ui) fn modal_scroll_body(p: Paint, key: &str, items: Vec<El>)
 pub(in crate::rune_ui) fn modal_sheet(
     p: Paint,
     prefix: &str,
+    panel: El,
+    close: fn(&mut Ui),
+) -> [El; 2] {
+    modal_sheet_at(p, prefix, panel, close, None)
+}
+
+/// A [`modal_sheet`] centred across the window, its top edge at `top`
+/// rather than centred, so a list that grows under a search field grows
+/// down instead of moving the field (the command palette's placement).
+pub(in crate::rune_ui) fn modal_sheet_at(
+    p: Paint,
+    prefix: &str,
     mut panel: El,
     close: fn(&mut Ui),
+    top: Option<f32>,
 ) -> [El; 2] {
     for shadow in &p.k.elevation.overlay {
         panel = panel.box_shadow(*shadow);
     }
+    let panel = panel.shrink().min_h(0.0).modal(true, close);
+    // Rune falls back to window isolation when the inspector is closed.
+    #[cfg(hex_live_knobs)]
+    let panel = panel.modal_scope("knobs-content");
     let layer = |key: String| {
         col()
             .key(key)
@@ -120,11 +137,15 @@ pub(in crate::rune_ui) fn modal_sheet(
             .fill(p.k.c.scrim)
             .on_press(close)
             .transition(modal_scrim_transition(p)),
-        layer(format!("{prefix}-layer"))
-            .py(MODAL.margin)
-            .center()
-            .transition(modal_transition(p))
-            .child(panel.shrink().min_h(0.0).modal(true, close)),
+        match top {
+            Some(top) => layer(format!("{prefix}-layer"))
+                .pt(top)
+                .pb(MODAL.margin)
+                .items_center(),
+            None => layer(format!("{prefix}-layer")).py(MODAL.margin).center(),
+        }
+        .transition(modal_transition(p))
+        .child(panel),
     ]
 }
 

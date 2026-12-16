@@ -23,9 +23,23 @@ actions at the end. A feature that is off shows its setup screen without that
 header: the setup's own icon, heading, and line name the pane, and its one
 button turns the feature on. Search settings (⌘K or Ctrl+K) lives in the
 sidebar, including during setup. A result names its destination and moves
-focus there without changing a setting. Pane search stays local: Labs and
-Annotations search from the header, while a list with a detail view keeps
-search over the list. Scroll bars rest hidden, whatever the system
+focus there without changing a setting; its row stays shaded for a moment,
+and a draft still saving keeps it from opening. One index
+([`find_popover/catalog.rs`](../src/rune_ui/find_popover/catalog.rs)) serves
+the popover and the sidebar: every row `copy_row` draws needs an entry with
+its title in the interface language, its English source, English keywords
+(former titles included), and the heading the row sits under.
+`scripts/check find_popover` renders every scene and fails when a row has no
+entry or its title or section drifts; a row of a feature that is off says so
+("Meetings is off") and leads to where it turns on. Labs › New settings
+layout (off by default, `labs.new_settings_window`) turns the button into a
+filled field as tall as the sidebar's items: typing replaces the
+navigation with results grouped by sidebar item, and labs stop at three before
+"Show all N labs". ⌘F (Ctrl+F) focuses the field, except in Labs, which keeps
+its own search; ⌘K still opens the popover. Results stay after a pick, the first
+Escape clears them, the next leaves the field. Pane search stays local: Labs
+and Annotations search from the header, while a list with a detail view
+keeps search over the list. Scroll bars rest hidden, whatever the system
 preference, and show while a body scrolls or the pointer is over it, so a
 pointer without a wheel still finds a thumb to drag. The Paste Last picker's
 list is the one exception: its scroll bar rests in view when the list
@@ -238,7 +252,7 @@ These live in [`rune_ui/controls.rs`](../src/rune_ui/controls.rs) and
 | Short message under a control | `note` |
 | Wrapped text | Rune's pretty wrapping is on for every window (`rune::text::set_pretty_wrap`, set in `rune_ui::build` and `offscreen::runtime`), so no paragraph ends on a lone short word. Text cut with `max_lines` wraps greedily, so show a description whole where it fits; text that grows while it's read opts out with `wrap_greedy` |
 | Text entry saved when typing pauses | `text_field` |
-| Keyboard highlight in a search popover | `Highlight` |
+| Keyboard highlight in a search popover, and the shade on the row a result opens | `Highlight`, `landing_shade` (through `copy_row`'s `.landing`) |
 | Reading panes (Meetings, History) | `list_detail::body` splits `list_column` and the document with a hairline. Put search over the list, aligned with the detail header. Group labels and row text start under the search icon. `row_end` reserves the width of hover actions that replace the timestamp. The document uses `card_header`, `card_title`, `meta_text`, `ghost_icon`, `card_scroll` and `facts`, or `empty_state` with no selection. |
 | List + detail (Activity, Modes) | `split` with a fixed-width list, `list_row`, `group_label`, `detail_header`, `detail_title`, `section_label`, `fact` |
 | Keyboard-selectable list (sidebar, list + detail, picker languages) | `source_list` around rows made with `list_row` or `source_item` |
@@ -281,6 +295,62 @@ missing capability omits the row instead of imitating it.
   `macos_rune.rs`) follow the macOS title-case convention ("Check for
   Updates…", "Paste Last Dictation", "Stop & Transcribe").
 
+## Tune a local window
+
+To try the panel without starting the service or reading your settings,
+run `cargo run --features live-knobs -- app -- --scene mac-settings`.
+Use `mac-settings-rows` for the new layout; on macOS,
+`mac-settings-rows-knobs` is the same fixture with Capture (Screenshots
+and Annotate) available in the sidebar. To run the full app with a
+separate data folder on macOS:
+
+```sh
+HEX_APPLICATION_SUPPORT_DIR="$HOME/Library/Application Support/hex-dev" cargo run --features live-knobs -- app
+```
+
+In the settings window, press Control+Option+Command+K on macOS or
+Ctrl+Alt+Shift+K on Windows and Linux. At 1,200 pt or wider the panel docks
+on the right. Drag its left edge to resize it. In a narrower window it
+floats over Hex and you can drag its header. Resize Hex to switch between
+the two without losing edits. Try `--size 1320x760` after the scene name.
+
+Expand a group in the dock or choose one from the floating menu. Click the
+target to pick a row or heading directly. The floating panel moves out of
+the way while you pick. Pick the pane title for View heading or the gutter
+beside a card for View container. Window is available only in the panel.
+Search controls the sidebar search field and the input in the ⌘K palette.
+
+Expand **Groups** for the three spacing sliders. **Gap between groups** changes
+the space after each group. **Heading to group gap** changes the space
+between a section heading and its card. **Gap below view title** adjusts
+the inset below the fixed header. It moves the first heading, bare card,
+Labs filters or both columns of a reading pane. At zero the content starts
+at the header edge. Centered empty states have no top inset.
+Click the target and pick any of these gaps or a card edge.
+For example, pick the space between General and Shortcut. Picking the
+heading itself opens **Section headings** for its type, color and inset.
+
+Try Recordings / Settings in `meetings-settings` for Segmented controls.
+In `mac-voice-filter`, pick an effect tile, the waveform or the Example /
+Your voice switch. Open Adjust effect before picking a slider. These controls
+change the layout while leaving the audio settings alone.
+
+In Meetings or History, pick a list item for List rows, or the search row
+or document for Reading panes. Pick an empty state’s badge to adjust its
+size and spacing. Pick a settings description for its type, color and gap,
+a row for its title and icon, or a push button for its size and corners.
+Controls labeled “Extra” add to each component’s own measurements.
+The same controls work with Labs › New settings layout on or off.
+
+Drag a slider or choose a token. Copy puts the current group’s values on
+the clipboard. Reset restores the group and Undo steps back through edits.
+Escape closes the panel; edits and presets last until the window state is
+discarded. They never write settings or change HUD Lab. Release builds
+and builds stamped with `HEX_BUILD_CHANNEL` omit the inspector.
+The `live-knobs` feature is opt-in and default CI omits it; run its
+feature-specific tests with
+`HEX_NO_AUDIO=1 cargo nextest run --locked --features live-knobs --bin hex knobs_preview`.
+
 ## Verification
 
 ```sh
@@ -290,6 +360,7 @@ cargo run -- app -- --snap /tmp/hex-modes.png --scene modes
 cargo run -- app -- --snap /tmp/hex-modes-light.png --scene modes --theme light
 cargo run -- app -- --snap /tmp/hex-mac-settings.png --scene mac-settings
 cargo run -- app -- --snap /tmp/hex-find.png --scene mac-settings-search --size 860x560
+cargo run -- app -- --snap /tmp/hex-sidebar-search.png --scene mac-sidebar-search
 # Both themes of several scenes into one folder:
 OUT=/tmp/hex-snaps scripts/snap-set.sh modes mac-settings
 # Goldens (light and dark) and pane behavior:

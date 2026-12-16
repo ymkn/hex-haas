@@ -79,6 +79,30 @@ pub(super) fn tone_tag(p: Paint, key: &str, label: &str, tone: Tone) -> El {
         )
 }
 
+/// The Lab tag on a row a lab adds. Under Labs › New settings window it is
+/// the Figma Badge: 16 pt tall, 4 pt in, layer-04 fill, base text, no border.
+pub(super) fn lab_tag(p: Paint) -> El {
+    if !p.rows_v2 {
+        return tone_tag(p, "lab", tr("Lab"), Tone::Accent);
+    }
+    let label = tr("Lab");
+    row()
+        .key("lab")
+        .role("status")
+        .label(label)
+        .h(16.0)
+        .px(4.0)
+        .center()
+        .radius(p.k.radius.sm)
+        .fill(p.k.c.layer_04)
+        .child(
+            text(label)
+                .key("label")
+                .font(p.k.ty.small_medium.lh(16.0))
+                .color(p.k.c.text_base),
+        )
+}
+
 /// A [`status_pill`]'s height.
 pub(super) const PILL_H: f32 = 20.0;
 /// A [`status_pill`]'s dot.
@@ -175,7 +199,7 @@ pub(super) fn list_row(
 ) -> El {
     let c = &p.k.c;
     let lines = col()
-        .gap(2.0)
+        .gap(tune!(p, list_gap, 2.0))
         .child(
             row()
                 .key("top")
@@ -184,7 +208,7 @@ pub(super) fn list_row(
                 .child(
                     text(title)
                         .key("title")
-                        .font(p.item_title(selected))
+                        .font(tune!(p, list_font, row_type, p.item_title(selected)))
                         .color(p.text())
                         .grow(1.0)
                         .shrink()
@@ -211,20 +235,27 @@ pub(super) fn list_row(
     };
     // Named by its title and described by its meta line; the texts that
     // show them stay out of the tree.
-    let mut item = item
+    let mut item = pickable!(ListRow, item)
         .key(key)
         .role("listitem")
         .label(title)
         .description(meta)
-        .min_h(METRICS.item_h)
-        .px(LIST_ROW_PX)
-        .py(8.0)
-        .radius(p.k.radius.md)
+        .min_h(tune!(p, list_h, METRICS.item_h))
+        .px(tune!(p, list_px, LIST_ROW_PX))
+        .py(list_padding(p))
+        .radius(tune!(p, list_radius, corner, p.k.radius.md))
         .hover(c.hover);
     if selected {
         item = item.fill(p.selection());
     }
     source_item(select_at_once(item, selected, select), selected)
+}
+
+/// Keep both lines centered as the row gets denser or taller.
+pub(super) fn list_padding(_p: Paint) -> f32 {
+    let height = tune!(_p, list_h, METRICS.item_h);
+    let gap = tune!(_p, list_gap, 2.0);
+    (8.0 + (height - METRICS.item_h - (gap - 2.0)) / 2.0).max(0.0)
 }
 
 /// A quiet message in a list or detail (empty, no matches, failed load).
@@ -697,11 +728,14 @@ pub(super) fn row_button(
         ButtonKind::Secondary => rune_kit::ButtonVariant::Neutral,
         ButtonKind::Danger => rune_kit::ButtonVariant::Danger,
     };
-    rune_kit::Button::new(label)
+    let button = rune_kit::Button::new(label)
         .variant(variant)
         .on_press(press)
         .build_small_push(p.k)
-        .key(key)
+        .key(key);
+    #[cfg(hex_live_knobs)]
+    let button = p.action(button, true);
+    button
 }
 
 /// A step's number in a small filled circle: the lead of a numbered row
