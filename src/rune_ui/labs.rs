@@ -47,7 +47,11 @@ pub(super) static LABS_ICON: Icon = Icon {
 
 /// Screenshots shares Annotate's slot in the combined Capture pane.
 pub(super) fn main_panes(ui: &Ui) -> Vec<Pane> {
-    let mut panes = vec![Pane::General, Pane::Output];
+    let mut panes = vec![Pane::General];
+    if super::shortcuts::available(ui) {
+        panes.push(Pane::Shortcuts);
+    }
+    panes.push(Pane::Output);
     if Pane::Modes.shown(ui) {
         panes.push(Pane::Modes);
     }
@@ -709,6 +713,9 @@ fn rows(ui: &Ui) -> Vec<Row> {
     rows.push(row(Feature::Appearance, Some(&PANEL)));
     rows.push(row(Feature::ClassicIndicator, Some(&WAVE)));
     rows.push(row(Feature::RiseAndFallSounds, Some(&VOLUME)));
+    // Every OS's dictation can read text from the focused window screenshot
+    // locally and add it as context.
+    rows.push(row(Feature::LocalOcr, Some(&BOOK)));
     if caps.meetings {
         rows.push(row(Feature::MeetingShortcut, Some(&KEYBOARD)));
         rows.push(row(Feature::MeetingAudioSource, None));
@@ -717,6 +724,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
         // macOS's menu bar, capsule, and Meetings pane offer the switch.
         if cfg!(target_os = "macos") {
             rows.push(row(Feature::MeetingMicrophoneMute, None));
+            rows.push(row(Feature::MeetingPause, None));
         }
         // The macOS and Windows dictation loops both mark their captures for
         // the meeting track.
@@ -746,6 +754,10 @@ fn rows(ui: &Ui) -> Vec<Row> {
         rows.push(row(Feature::MeetingTags, None));
         rows.push(row(Feature::MeetingRetranscribe, None));
         rows.push(row(Feature::SpeakerDiarization, None));
+        // Only macOS decodes imported audio.
+        if caps.meeting_import {
+            rows.push(row(Feature::MeetingImportCli, None));
+        }
     }
     rows.push(row(Feature::VocabularyFiles, Some(&BOOK)));
     rows.push(row(Feature::VocabularySpellings, None));
@@ -764,6 +776,9 @@ fn rows(ui: &Ui) -> Vec<Row> {
     rows.push(row(Feature::OnlyMyLanguages, Some(&LANGUAGES)));
     // Every OS's settings views can draw their rows in the new groups.
     rows.push(row(Feature::NewSettingsWindow, Some(&PANEL)));
+    // Dev builds list every shortcut the current settings and desktop have in
+    // one read-only pane while New settings window is on.
+    rows.push(row(Feature::KeyboardShortcuts, Some(&KEYBOARD)));
     // Every OS's paster can leave a dictation on the clipboard; only macOS's
     // and Windows' can skip the paste.
     rows.push(row(Feature::KeepOnClipboard, None));
@@ -1212,6 +1227,9 @@ fn flip(ui: &mut Ui, lab: Lab) {
         Feature::PauseBrowser if on && !ui.platform.system_audio => {
             ui.ask(super::platform::PlatformRequest::SystemAudio);
         }
+        // Both the featured card and its normal row toggle through `flip`.
+        #[cfg(all(target_os = "macos", hex_capture))]
+        Feature::LocalOcr if on => super::screen_recording::request(),
         _ => {}
     }
 }
@@ -1336,6 +1354,10 @@ fn extras(ui: &Ui, p: Paint, entry: &Row, layer: &mut Vec<El>) -> Option<El> {
         Lab::Feature(Feature::Screenshots) => Some(screenshots::body(ui, p)),
         #[cfg(hex_capture)]
         Lab::Feature(Feature::ScreenRecording) => Some(recording::card(ui, p)),
+        #[cfg(all(target_os = "macos", hex_capture))]
+        Lab::Feature(Feature::LocalOcr) => {
+            super::screen_recording::row(ui, p, "local-ocr-screen-recording")
+        }
         _ => None,
     }
 }

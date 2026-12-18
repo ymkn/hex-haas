@@ -48,6 +48,19 @@ pub fn meeting_microphone_mute() -> bool {
     feature_on(Feature::MeetingMicrophoneMute)
 }
 
+/// A meeting recording can pause from its capsule without ending: both
+/// tracks keep their packets' length and go silent until Resume (macOS; read
+/// as each packet reaches its track, so turning the lab off resumes at once).
+pub fn meeting_pause() -> bool {
+    feature_on(Feature::MeetingPause)
+}
+
+/// `hex meetings import` hands an audio file to the running Hex (macOS; read
+/// when the command arrives).
+pub fn meeting_import_cli() -> bool {
+    feature_on(Feature::MeetingImportCli)
+}
+
 /// While a meeting records, a dictation's capture leaves the microphone out
 /// of the meeting's track (macOS and Windows; read as each microphone packet
 /// reaches the track, so turning the lab off restores audio at once).
@@ -868,6 +881,13 @@ pub fn dictation_style() -> Option<crate::app_settings::DictationStyle> {
 pub fn caps_lock_slow_blink() -> bool {
     ensure_loaded();
     CAPS_LOCK_SLOW_BLINK.load(Ordering::Acquire)
+}
+
+/// Labs › Read text from screen: read text from the focused window
+/// screenshot locally and add it as dictation context (every OS; read as each
+/// dictation capture starts).
+pub fn local_ocr() -> bool {
+    feature_on(Feature::LocalOcr)
 }
 
 /// A proxy that answers 407 with Negotiate or NTLM gets the signed-in
