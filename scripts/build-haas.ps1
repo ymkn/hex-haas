@@ -49,8 +49,10 @@ try {
     if ($LASTEXITCODE) { throw "Cargo failed with exit code $LASTEXITCODE." }
     if (!$Check -and !$Lint -and !$TestFilter -and !$BuildOnly) {
         $dist = Join-Path $root 'dist\haas'
+        Remove-Item $dist -Recurse -Force -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Force $dist | Out-Null
         Copy-Item "$root\target\release\hex.exe" $dist -Force
-        Copy-Item "$root\tools\haas\speech\speech.exe", "$root\tools\haas\speech\speech.dll" $dist -Force
+        Copy-Item "$root\tools\haas\speech\speech.exe" $dist -Force
+        Copy-Item "$root\tools\haas\speech\*.dll" $dist -Force
     }
 } finally { Pop-Location }

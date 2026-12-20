@@ -2,18 +2,18 @@ Hex Haas — Windows x64（非公式フォークビルド）
 ================================================
 
 公式Hex（https://github.com/anomalyco/hex, MIT License, (c) 2026 Christopher Langton）
-に、日本語音声認識モデル Haas-ja-v1.0 対応を加えたフォークのビルドです。
+に、日本語音声認識モデル Haas-ja-v1.5 対応を加えたフォークのビルドです。
 公式のリリースではありません。
 
 起動
   hex.exe を直接実行してください。初回はウィンドウが開きます。
-  同梱の speech.exe / speech.dll は Haas の認識エンジン speech.cpp v0.10.0
+  同梱の speech.exe / speech.dll / ggml*.dll は Haas の認識エンジン speech.cpp v0.20.0
   （MIT License, (c) 2026 Sakasegawa, https://github.com/nyosegawa/speech.cpp）
   で、hex.exe と同じフォルダーに置いてください。
 
 使い始め
   1. Windowsの設定でマイクへのアクセスを許可する
-  2. Hexの General > Speech model から Haas-ja-v1.0 (speech.cpp) を選び、
+  2. Hexの General > Speech model から Haas-ja-v1.5 (speech.cpp) を選び、
      モデルをダウンロードする（huggingface.co に接続します）
   3. 設定したショートカットを押しながら話し、離すと認識結果が貼り付きます
 

@@ -19,7 +19,7 @@ Haas has no live-text streaming or timestamp support in this adapter. Its custom
 
 ## Native punctuation and the adapter correction
 
-Haas **does produce punctuation by default**. The speech.cpp [FastConformer guide](https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/fastconformer.md) describes it as `ja, with punctuation`. Haas support was introduced in speech.cpp v0.9.3; the packaged v0.10.0 executable and DLL already satisfy that requirement. The absence of a punctuation ON/OFF option does not mean the model cannot produce punctuation. No separate punctuation-restoration model is required to enable its native output.
+Haas **does produce punctuation by default**. The speech.cpp [FastConformer guide](https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/fastconformer.md) describes it as `ja, with punctuation`. Haas support was introduced in speech.cpp v0.9.3; the packaged v0.20.0 executable and DLL already satisfy that requirement. The absence of a punctuation ON/OFF option does not mean the model cannot produce punctuation. No separate punctuation-restoration model is required to enable its native output.
 
 The initial adapter cut even short dictations at pauses, changing their inference context and sometimes decoding noisy tail fragments into extra words. A single synthetic fixture that happened not to receive punctuation was insufficient evidence about the model's general capability.
 
@@ -29,9 +29,10 @@ This is a regression check, not proof that every utterance always receives punct
 
 ## Pinned components
 
-- Upstream model: https://huggingface.co/third-intelligence/Haas-ja-v1.0 (Apache-2.0).
-- Q8_0 conversion: `sakasegawa/Haas-ja-v1.0-GGUF`, revision `6b965d5007ba780585de51549d57a8c1c0d67c7e`, file `Haas-616M-ja-v1.0-Q8_0.gguf`, 656,381,472 bytes, SHA-256 `cd5f60b2f1c411404b83fca4a65e3ce30a26d9e951b6a346529e65f22758afeb`.
-- speech.cpp v0.10.0 Windows x64 Vulkan: https://github.com/nyosegawa/speech.cpp/releases/tag/v0.10.0 . Archive SHA-256 `2f88eb9e29242f1846a80bd2d418553bb0b17637254092b66b73803380a94ab4`.
+- Upstream model: https://huggingface.co/third-intelligence/Haas-ja-v1.5 (Apache-2.0).
+- Q4_K conversion: `sakasegawa/Haas-ja-v1.5-GGUF`, revision `ddee7137f2df76c246607664c136d2a29aba30a2`, file `Haas-629M-ja-v1.5-Q4_K.gguf`, 379,360,544 bytes, SHA-256 `7b3070e07c37450d1d66a9bf90d7edb7d753e653aa2f40038f57bb9fed594daf`.
+- speech.cpp v0.20.0 Windows x64 Vulkan: https://github.com/nyosegawa/speech.cpp/releases/tag/v0.20.0 . Archive SHA-256 `cf375bfb105aa46ec982c041cd03826d7ff8aff98e31d2cc5cb103bafa3f30c2`. The archive ships speech.exe with speech.dll and the ggml runtime DLL set (ggml.dll, ggml-base.dll, ggml-vulkan.dll, ggml-cpu-*.dll); all of them are packaged beside hex.exe.
+- Updating from the v1.0 model: the `haas_ja_v1` selection is unchanged, so existing settings carry over; the Q4_K file downloads on first use. The old `Haas-616M-ja-v1.0-Q8_0.gguf` stays in the models folder unused and can be deleted manually to reclaim 656 MB.
 - transcribe.cpp: the exact Anomaly fork and revision already pinned by Hex's Cargo manifest, built from source with Vulkan.
 
 The stock transcribe.cpp v0.4.1 native package was investigated but rejected: it lacks Hex's `transcribe_parakeet_vocabulary_ext_init` extension. The final build uses the original pinned fork rather than shimming or suppressing the missing function. Portable CMake, Khronos Vulkan headers and Google's shaderc compiler stay under `tools/haas/`; the import library is generated from the PC's installed Vulkan loader. No system SDK is installed and no Rust dependency checkout is modified.
@@ -42,7 +43,7 @@ SPIRV-Headers commit `496543121ce6419f23d6fa5d7194ba66c36212d2` is also installe
 
 ## Build and launch
 
-`scripts/setup-haas-build-tools.ps1` downloads the pinned speech.cpp v0.10.0 Windows x64 Vulkan build beside CMake, shaderc, and the Vulkan/SPIRV headers, verifies every hash before use, and extracts speech.exe and speech.dll under `tools/haas/speech/`. Visual Studio x64 C++ tools, a Windows SDK, Rust, PowerShell 7, and Git (its bash, for the filtered check) are required; inference needs a Vulkan-capable GPU driver (`vulkan-1.dll`).
+`scripts/setup-haas-build-tools.ps1` downloads the pinned speech.cpp v0.20.0 Windows x64 Vulkan build beside CMake, shaderc, and the Vulkan/SPIRV headers, verifies every hash before use, and extracts speech.exe, speech.dll and the ggml DLLs under `tools/haas/speech/` (the extracted tree is rebuilt from scratch on every run, so files from an older pin cannot survive). Visual Studio x64 C++ tools, a Windows SDK, Rust, PowerShell 7, and Git (its bash, for the filtered check) are required; inference needs a Vulkan-capable GPU driver (`vulkan-1.dll`).
 
 ```powershell
 ./scripts/setup-haas-build-tools.ps1
@@ -119,10 +120,10 @@ support (including DX12 WARP on AVD) is separate and needs a real-PC check.
 ```
 
 The CPU setup hash-verifies CMake 4.4.5 (the same pin as the GPU tools),
-speech.cpp v0.10.0 source at `06590811a90041f935a470ba0e2b85346d2fc041`
-(zip SHA-256 `111cc186abb0e20fbdfa222c0f9f5e52976da1fc51680a0b834a43606a02667e`),
-and nyosegawa/ggml at `700c9d743ed7cc583c0f1b6507afebb6c0e88bc0`
-(zip SHA-256 `3b2722df7f79f02b3f9e5c0acccce2bfa8ff0c687abbd3090ac206bc60fed9b9`).
+speech.cpp v0.20.0 source at `f1e4765a8d2d4c73f5393df331561af8be32b3f4`
+(zip SHA-256 `3008a29c01f055fbe0915bd206c4d1d6ab94327e62bfa88181c531cfc3e018d1`),
+and nyosegawa/ggml at `2e0321200c448d94b3528ff69e432125967a8430`
+(zip SHA-256 `a2e4040d80b21a51136f8521de1d58f6318ed577f026909073def9fb09ba4c10`).
 It builds/installs static ggml without Vulkan, native-host tuning, OpenMP,
 tests or examples, then builds speech with `SPEECH_INSTALLED_GGML=ON`.
 Both stages use x64 and the static MSVC CRT. Tools stay in `tools/haas-cpu/`.

@@ -744,7 +744,7 @@ pub const MODELS: &[ModelDefinition] = &[
     },
     ModelDefinition {
         id: TranscriptionModelId::HaasJaV1,
-        name: text("Haas-ja-v1.0 (speech.cpp)"),
+        name: text("Haas-ja-v1.5 (speech.cpp)"),
         realtime: "Not measured",
         // Published Haas results use CER, not an English WER benchmark.
         word_error_rate: None,

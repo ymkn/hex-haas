@@ -110,8 +110,10 @@ try {
         if (!$BuildOnly) {
             $dist = Join-Path $root 'dist\haas-cpu'
             if ($Arch -eq 'arm64') { $dist = Join-Path $root 'dist\haas-cpu-arm64' }
+            Remove-Item $dist -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $dist | Out-Null
             Copy-Item $binaries $dist -Force
+            Copy-Item "$tools\speech\*.dll" $dist -Force
         }
     }
 } finally { Pop-Location }

@@ -334,11 +334,11 @@ and does not ship the weights.
 
 License: https://www.apache.org/licenses/LICENSE-2.0
 
-## Haas-ja-v1.0
+## Haas-ja-v1.5
 
-Haas-ja-v1.0 by third-intelligence, GGUF Q8_0 conversion by sakasegawa.
-Apache License 2.0. Hex downloads `Haas-616M-ja-v1.0-Q8_0.gguf` from
-https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF/tree/6b965d5007ba780585de51549d57a8c1c0d67c7e
+Haas-ja-v1.5 by third-intelligence, GGUF Q4_K conversion by sakasegawa.
+Apache License 2.0. Hex downloads `Haas-629M-ja-v1.5-Q4_K.gguf` from
+https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF/tree/ddee7137f2df76c246607664c136d2a29aba30a2
 and does not ship the weights.
 
 License: https://www.apache.org/licenses/LICENSE-2.0

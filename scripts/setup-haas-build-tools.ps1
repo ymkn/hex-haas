@@ -3,14 +3,19 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $tools = Join-Path $root 'tools\haas'
 New-Item -ItemType Directory -Force $tools | Out-Null
-# speech.cpp v0.10.0, the Haas runtime: prebuilt Windows x64 Vulkan binaries.
+# speech.cpp v0.20.0, the Haas runtime: prebuilt Windows x64 Vulkan binaries.
 # Pinned and hash-verified; see docs/haas-ja.md.
 $speechArchive = Join-Path $tools 'speech.zip'
 if (!(Test-Path $speechArchive)) {
-    Get-PinnedDownload 'https://github.com/nyosegawa/speech.cpp/releases/download/v0.10.0/speech-0.10.0-windows-x64-vulkan.zip' -OutFile $speechArchive
+    Get-PinnedDownload 'https://github.com/nyosegawa/speech.cpp/releases/download/v0.20.0/speech-0.20.0-windows-x64-vulkan.zip' -OutFile $speechArchive
 }
-if ((Get-FileHash $speechArchive -Algorithm SHA256).Hash -ne '2F88EB9E29242F1846A80BD2D418553BB0B17637254092B66B73803380A94AB4') { throw 'speech.cpp checksum mismatch' }
-if (!(Test-Path "$tools\speech\speech.exe")) { Expand-Archive $speechArchive "$tools\speech" }
+if ((Get-FileHash $speechArchive -Algorithm SHA256).Hash -ne 'CF375BFB105AA46EC982C041CD03826D7FF8AFF98E31D2CC5CB103BAFA3F30C2') { throw 'speech.cpp checksum mismatch' }
+# The extracted tree is rebuilt from scratch so files from an older pin
+# cannot survive: the 0.20.0 archive ships a ggml DLL set the 0.10.0 one
+# did not, and a stale or missing DLL breaks the worker at runtime.
+Remove-Item "$tools\speech" -Recurse -Force -ErrorAction SilentlyContinue
+if (Test-Path "$tools\speech") { throw 'Could not clear tools\haas\speech; a file there is in use.' }
+Expand-Archive $speechArchive "$tools\speech"
 $cmakeZip = Join-Path $tools 'cmake.zip'
 if (!(Test-Path $cmakeZip)) {
     Get-PinnedDownload 'https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5-windows-x86_64.zip' -OutFile $cmakeZip

@@ -6,16 +6,16 @@ use super::definitions::GgufArtifact;
 
 // Haas uses speech.cpp's FastConformer/KDA implementation, not transcribe.cpp.
 // The original Third Intelligence weights are Apache-2.0; this is sakasegawa's
-// pinned Q8_0 conversion, read by the Windows-only speech.cpp adapter.
+// pinned Q4_K conversion, read by the Windows-only speech.cpp adapter.
 pub(super) const HAAS_ARTIFACT: GgufArtifact = GgufArtifact {
-    filename: Cow::Borrowed("Haas-616M-ja-v1.0-Q8_0.gguf"),
+    filename: Cow::Borrowed("Haas-629M-ja-v1.5-Q4_K.gguf"),
     stored_as: None,
-    revision: "6b965d5007ba780585de51549d57a8c1c0d67c7e",
-    repository: "sakasegawa/Haas-ja-v1.0-GGUF",
-    bytes: 656_381_472,
-    sha256: Cow::Borrowed("cd5f60b2f1c411404b83fca4a65e3ce30a26d9e951b6a346529e65f22758afeb"),
+    revision: "ddee7137f2df76c246607664c136d2a29aba30a2",
+    repository: "sakasegawa/Haas-ja-v1.5-GGUF",
+    bytes: 379_360_544,
+    sha256: Cow::Borrowed("7b3070e07c37450d1d66a9bf90d7edb7d753e653aa2f40038f57bb9fed594daf"),
     architecture: "fastconformer",
-    variant: Cow::Borrowed("Haas-ja-v1.0"),
+    variant: Cow::Borrowed("Haas-ja-v1.5"),
 };
 
 pub(super) const PARAKEET_V3_LANGUAGES: &[&str] = &[

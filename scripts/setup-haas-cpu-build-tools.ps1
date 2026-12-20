@@ -104,10 +104,10 @@ if ($Arch -eq 'x64') {
 }
 $speechArchive = Join-Path $tools 'speech-source.zip'
 if (!(Test-Path $speechArchive)) {
-    Get-PinnedDownload 'https://github.com/nyosegawa/speech.cpp/archive/06590811a90041f935a470ba0e2b85346d2fc041.zip' -OutFile $speechArchive
+    Get-PinnedDownload 'https://github.com/nyosegawa/speech.cpp/archive/f1e4765a8d2d4c73f5393df331561af8be32b3f4.zip' -OutFile $speechArchive
 }
-if ((Get-FileHash $speechArchive -Algorithm SHA256).Hash -ne '111cc186abb0e20fbdfa222c0f9f5e52976da1fc51680a0b834a43606a02667e') { throw 'speech.cpp source checksum mismatch' }
-if (!(Test-Path "$tools\speech-source")) {
+if ((Get-FileHash $speechArchive -Algorithm SHA256).Hash -ne '3008a29c01f055fbe0915bd206c4d1d6ab94327e62bfa88181c531cfc3e018d1') { throw 'speech.cpp source checksum mismatch' }
+if (!(Test-Path "$tools\speech-source\speech.cpp-f1e4765a8d2d4c73f5393df331561af8be32b3f4")) {
     New-Item -ItemType Directory -Force "$tools\speech-source" | Out-Null
     tar -xf $speechArchive -C "$tools\speech-source"
     if ($LASTEXITCODE) { throw 'speech.cpp source extraction failed.' }
@@ -115,17 +115,17 @@ if (!(Test-Path "$tools\speech-source")) {
 # GitHub's zip omits submodules: obtain the exact ggml commit separately.
 $ggmlArchive = Join-Path $tools 'ggml-source.zip'
 if (!(Test-Path $ggmlArchive)) {
-    Get-PinnedDownload 'https://github.com/nyosegawa/ggml/archive/700c9d743ed7cc583c0f1b6507afebb6c0e88bc0.zip' -OutFile $ggmlArchive
+    Get-PinnedDownload 'https://github.com/nyosegawa/ggml/archive/2e0321200c448d94b3528ff69e432125967a8430.zip' -OutFile $ggmlArchive
 }
-if ((Get-FileHash $ggmlArchive -Algorithm SHA256).Hash -ne '3b2722df7f79f02b3f9e5c0acccce2bfa8ff0c687abbd3090ac206bc60fed9b9') { throw 'ggml source checksum mismatch' }
-if (!(Test-Path "$tools\ggml-source")) {
+if ((Get-FileHash $ggmlArchive -Algorithm SHA256).Hash -ne 'a2e4040d80b21a51136f8521de1d58f6318ed577f026909073def9fb09ba4c10') { throw 'ggml source checksum mismatch' }
+if (!(Test-Path "$tools\ggml-source\ggml-2e0321200c448d94b3528ff69e432125967a8430")) {
     New-Item -ItemType Directory -Force "$tools\ggml-source" | Out-Null
     tar -xf $ggmlArchive -C "$tools\ggml-source"
     if ($LASTEXITCODE) { throw 'ggml source extraction failed.' }
 }
 
-$speechSource = "$tools\speech-source\speech.cpp-06590811a90041f935a470ba0e2b85346d2fc041"
-$ggmlSource = "$tools\ggml-source\ggml-700c9d743ed7cc583c0f1b6507afebb6c0e88bc0"
+$speechSource = "$tools\speech-source\speech.cpp-f1e4765a8d2d4c73f5393df331561af8be32b3f4"
+$ggmlSource = "$tools\ggml-source\ggml-2e0321200c448d94b3528ff69e432125967a8430"
 # A moved checkout cannot reuse CMake caches with absolute paths. Only these
 # generated CPU build/install directories are cleared, never GPU tools.
 foreach ($directory in @('ggml-build', 'ggml-install', 'speech-build')) {
@@ -166,7 +166,8 @@ foreach ($file in @('speech.exe', 'speech.dll')) {
     }
     $dependencies | Write-Output
 }
-Copy-Item (Join-Path $speechOutput 'speech.exe'), (Join-Path $speechOutput 'speech.dll') "$tools\speech" -Force
+Copy-Item (Join-Path $speechOutput 'speech.exe') "$tools\speech" -Force
+Copy-Item (Join-Path $speechOutput '*.dll') "$tools\speech" -Force
 Get-FileHash $cmakeZip, $speechArchive, $ggmlArchive -Algorithm SHA256 | Format-List Path,Hash
 if ($Arch -eq 'arm64') {
     Get-FileHash (Join-Path $tools 'ninja.zip'), (Join-Path $tools 'llvm.tar.xz') -Algorithm SHA256 | Format-List Path,Hash

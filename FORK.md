@@ -1,6 +1,6 @@
 # Hex Haas fork
 
-日本語音声認識モデル Haas-ja-v1.0 をWindows版Hexから使うための個人用Forkです。公式Hexに代えて普段使いする前提です。公式Hexのリリースではありません。
+日本語音声認識モデル Haas-ja-v1.5 をWindows版Hexから使うための個人用Forkです。公式Hexに代えて普段使いする前提です。公式Hexのリリースではありません。
 
 - Fork: https://github.com/ymkn/hex-haas
 - 上流: https://github.com/anomalyco/hex
@@ -8,7 +8,7 @@
 - ベース: 公式 `v3.3.0`（`v3.0.0` `7b05b5fd1fa0e3b9c333209cd1644d9603693d5c` に `v3.1.1`、`v3.3.0` を順にマージ）、さらに 2026-11-08 に `upstream/dev`（`bc996e85a83fa6310ee646fb54aa23c0214ce67a`）をマージ
 - `dev` は上流用として残し、個人の変更は `haas` にだけコミットします。
 
-Haasは speech.cpp v0.10.0 の常駐worker経由で動きます。Whisperなど既存モデルは元の認識処理を使います。15秒以内の音声は分割せず、Haas自身の句読点出力を保持します。詳細・制約・検証結果は [docs/haas-ja.md](docs/haas-ja.md) を参照してください。
+Haasは speech.cpp v0.20.0 の常駐worker経由で動きます。Whisperなど既存モデルは元の認識処理を使います。15秒以内の音声は分割せず、Haas自身の句読点出力を保持します。詳細・制約・検証結果は [docs/haas-ja.md](docs/haas-ja.md) を参照してください。
 
 Haas対応以外の使い方は通常のHexと同じで、ログイン時起動も通常どおり使えます。保存先のディレクトリ名だけを `hex` から `hex-haas` に変えています。
 
@@ -87,7 +87,7 @@ git push origin haas
 
 ## 再構築とデータ
 
-必要なものは Visual Studio x64 C++ツール・Windows SDK・Rust・PowerShell 7・Git（`-TestFilter` のbash用）です。推論にはVulkan対応GPUドライバー（`vulkan-1.dll`）も必要です。`setup-haas-build-tools.ps1` がCMake・shaderc・Vulkan/SPIRVヘッダー・speech.cpp v0.10.0を固定バージョンで取得し、ハッシュ検証してから展開します。
+必要なものは Visual Studio x64 C++ツール・Windows SDK・Rust・PowerShell 7・Git（`-TestFilter` のbash用）です。推論にはVulkan対応GPUドライバー（`vulkan-1.dll`）も必要です。`setup-haas-build-tools.ps1` がCMake・shaderc・Vulkan/SPIRVヘッダー・speech.cpp v0.20.0を固定バージョンで取得し、ハッシュ検証してから展開します。
 
 ```powershell
 ./scripts/setup-haas-build-tools.ps1

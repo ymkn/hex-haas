@@ -1354,7 +1354,7 @@ mod tests {
         assert_eq!(haas.vocabulary_use(), VocabularyUse::None);
         assert!(benchmark(&haas).is_none());
         assert!(haas.word_error_rate.is_none());
-        assert_eq!(haas.download_bytes(), Some(656_381_472));
+        assert_eq!(haas.download_bytes(), Some(379_360_544));
         assert_eq!(
             recommended_selection("ja").model,
             TranscriptionModelId::WhisperLargeV3Turbo
@@ -1405,6 +1405,11 @@ mod tests {
         // .cargo/config.toml). Another quantization needs its type added
         // there, or Vulkan aborts.
         for model in MODELS {
+            // Haas runs in the external speech.cpp worker, not this Vulkan
+            // backend, so its quantization is not bound by the subset below.
+            if model.id == TranscriptionModelId::HaasJaV1 {
+                continue;
+            }
             if let ModelRuntime::Gguf(artifact) = &model.runtime {
                 assert!(
                     artifact.filename.ends_with("-Q8_0.gguf")

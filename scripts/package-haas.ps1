@@ -6,9 +6,10 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $root = Split-Path $PSScriptRoot -Parent
 $dist = Join-Path $root 'dist\haas'
-foreach ($file in @('hex.exe', 'speech.exe', 'speech.dll')) {
+foreach ($file in @('hex.exe', 'speech.exe', 'speech.dll', 'ggml.dll', 'ggml-base.dll', 'ggml-vulkan.dll')) {
     if (!(Test-Path (Join-Path $dist $file))) { throw "dist\haas\$file is missing; run scripts/build-haas.ps1 first." }
 }
+if (!(Get-ChildItem (Join-Path $dist 'ggml-cpu-*.dll'))) { throw 'dist\haas\ggml-cpu-*.dll is missing; the speech.cpp 0.20.0 runtime DLL set is incomplete.' }
 $versionOutput = (& (Join-Path $dist 'hex.exe') --version | Out-String)
 if ($LASTEXITCODE) { throw 'hex.exe --version failed.' }
 # The version is the first token that looks like one ("hex 3.3.1", or
@@ -22,10 +23,12 @@ if (!$version -or ($version -notmatch '^[0-9A-Za-z][0-9A-Za-z.+_-]{0,127}$')) { 
 
 $name = "Hex-Haas-$version-windows-x64"
 $stage = Join-Path $Destination $name
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
-foreach ($file in @('hex.exe', 'speech.exe', 'speech.dll')) {
+foreach ($file in @('hex.exe', 'speech.exe')) {
     Copy-Item (Join-Path $dist $file) $stage -Force
 }
+Copy-Item (Join-Path $dist '*.dll') $stage -Force
 Copy-Item (Join-Path $root 'LICENSE') $stage -Force
 Copy-Item (Join-Path $root 'packaging\haas\README-Haas.txt') $stage -Force
 # Build marker for `hex haas-upgrade`: the client reads haas-build.json next
@@ -51,7 +54,7 @@ $sums = Join-Path $Destination 'SHA256SUMS'
 @(
     "Hex Haas $version - Windows x64 (unofficial fork build)",
     ''
-    "- hex.exe with the Haas-ja-v1.0 speech.cpp backend (speech.cpp v0.10.0 included)."
+    "- hex.exe with the Haas-ja-v1.5 speech.cpp backend (speech.cpp v0.20.0 included)."
     "- No code signature: verify $name.zip against SHA256SUMS before running."
     "- SmartScreen may warn on first launch; see README-Haas.txt inside the zip."
     "- The Haas model is not included; download it from the model picker at first run."

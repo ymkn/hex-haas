@@ -63,7 +63,7 @@ for name in ("HEX_APPLICATION_SUPPORT_DIR", "HEX_USER_CONFIG_DIR", "HEX_SPEECH_C
         raise RuntimeError(f"Unset {name} before testing the ordinary Haas package.")
 speech = ROOT / "dist" / "haas" / "speech.exe"
 hex_exe = Path(os.environ.get("HEX_PUNCTUATION_TEST_EXE", ROOT / "dist" / "haas" / "hex.exe"))
-model = Path(os.environ["APPDATA"]) / "hex-haas" / "models" / "Haas-616M-ja-v1.0-Q8_0.gguf"
+model = Path(os.environ["APPDATA"]) / "hex-haas" / "models" / "Haas-629M-ja-v1.5-Q4_K.gguf"
 
 def canonical_pcm16(source):
     """Use exactly the same PCM16 file for every engine, avoiding a float-WAV

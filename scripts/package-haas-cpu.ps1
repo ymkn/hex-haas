@@ -29,10 +29,12 @@ if (!$version -or ($version -notmatch '^[0-9A-Za-z][0-9A-Za-z.+_-]{0,127}$')) { 
 
 $name = "Hex-Haas-$version-windows-$label-cpu"
 $stage = Join-Path $Destination $name
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
-foreach ($file in @('hex.exe', 'speech.exe', 'speech.dll')) {
+foreach ($file in @('hex.exe', 'speech.exe')) {
     Copy-Item (Join-Path $dist $file) $stage -Force
 }
+Copy-Item (Join-Path $dist '*.dll') $stage -Force
 Copy-Item (Join-Path $root 'LICENSE') $stage -Force
 Copy-Item (Join-Path $root "packaging\haas\$readme") $stage -Force
 # Build marker for `hex haas-upgrade`: the client reads haas-build.json next
@@ -62,7 +64,7 @@ if ($Arch -eq 'x64') {
         '',
         '- CPU inference: no Vulkan GPU driver or vulkan-1.dll required.',
         '- Requires AVX2 (Haswell / Excavator or newer); CPU inference is slower.',
-        '- hex.exe with the Haas-ja-v1.0 speech.cpp backend (speech.cpp v0.10.0 included).',
+        '- hex.exe with the Haas-ja-v1.5 speech.cpp backend (speech.cpp v0.20.0 included).',
         "- No code signature: verify $name.zip against SHA256SUMS before running.",
         '- SmartScreen may warn on first launch; see README-Haas-CPU.txt inside the zip.',
         '- The Haas model is not included; download it from the model picker at first run.'
@@ -75,7 +77,7 @@ if ($Arch -eq 'x64') {
         '- CPU inference: no Vulkan GPU driver or vulkan-1.dll required.',
         '- Requires Windows 11 on an ARM64 PC (Snapdragon X / Surface and similar).',
         '- CPU inference is slower than the x64 GPU build.',
-        '- hex.exe with the Haas-ja-v1.0 speech.cpp backend (speech.cpp v0.10.0 included).',
+        '- hex.exe with the Haas-ja-v1.5 speech.cpp backend (speech.cpp v0.20.0 included).',
         "- No code signature: verify $name.zip against SHA256SUMS before running.",
         '- SmartScreen may warn on first launch; see README-Haas-CPU-ARM64.txt inside the zip.',
         '- The Haas model is not included; download it from the model picker at first run.'
