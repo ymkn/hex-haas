@@ -28,6 +28,7 @@ pub(super) fn entries(
         Language::French => &[
             FRENCH,
             super::stills::FRENCH,
+            super::capture_unification::FRENCH,
             super::agents::FRENCH,
             super::agent_card::FRENCH,
             super::signature::FRENCH,
@@ -95,11 +96,13 @@ pub(super) fn entries(
             super::screenshot_workflow::FRENCH,
             super::recording_editor::FRENCH,
             super::local_ocr::FRENCH,
+            super::recording_hud::FRENCH,
             v11::FRENCH,
         ],
         Language::Portuguese => &[
             PORTUGUESE,
             super::stills::PORTUGUESE,
+            super::capture_unification::PORTUGUESE,
             super::agents::PORTUGUESE,
             super::agent_card::PORTUGUESE,
             super::signature::PORTUGUESE,
@@ -167,11 +170,13 @@ pub(super) fn entries(
             super::screenshot_workflow::PORTUGUESE,
             super::recording_editor::PORTUGUESE,
             super::local_ocr::PORTUGUESE,
+            super::recording_hud::PORTUGUESE,
             v11::PORTUGUESE,
         ],
         Language::Russian => &[
             RUSSIAN,
             super::stills::RUSSIAN,
+            super::capture_unification::RUSSIAN,
             super::agents::RUSSIAN,
             super::agent_card::RUSSIAN,
             super::signature::RUSSIAN,
@@ -239,11 +244,13 @@ pub(super) fn entries(
             super::screenshot_workflow::RUSSIAN,
             super::recording_editor::RUSSIAN,
             super::local_ocr::RUSSIAN,
+            super::recording_hud::RUSSIAN,
             v11::RUSSIAN,
         ],
         Language::Hungarian => &[
             HUNGARIAN,
             super::stills::HUNGARIAN,
+            super::capture_unification::HUNGARIAN,
             super::agents::HUNGARIAN,
             super::agent_card::HUNGARIAN,
             super::signature::HUNGARIAN,
@@ -311,11 +318,13 @@ pub(super) fn entries(
             super::screenshot_workflow::HUNGARIAN,
             super::recording_editor::HUNGARIAN,
             super::local_ocr::HUNGARIAN,
+            super::recording_hud::HUNGARIAN,
             v11::HUNGARIAN,
         ],
         Language::Turkish => &[
             TURKISH,
             super::stills::TURKISH,
+            super::capture_unification::TURKISH,
             super::agents::TURKISH,
             super::agent_card::TURKISH,
             super::signature::TURKISH,
@@ -383,6 +392,7 @@ pub(super) fn entries(
             super::screenshot_workflow::TURKISH,
             super::recording_editor::TURKISH,
             super::local_ocr::TURKISH,
+            super::recording_hud::TURKISH,
             v11::TURKISH,
         ],
     };
@@ -434,10 +444,12 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("No image on clipboard", ["Brak obrazu w schowku", "剪贴板中没有图片", "クリップボードに画像がありません", "Kein Bild in der Zwischenablage", "No hay ninguna imagen en el portapapeles", "У буфері обміну немає зображення"]),
     ("Couldn't paste image", ["Nie udało się wkleić obrazu", "无法粘贴图片", "画像を貼り付けられませんでした", "Bild konnte nicht eingefügt werden", "No se pudo pegar la imagen", "Не вдалося вставити зображення"]),
     ("Auto-close screenshot cards", ["Automatycznie zamykaj karty zrzutów ekranu", "自动关闭截图卡片", "スクリーンショットのカードを自動で閉じる", "Bildschirmfoto-Karten automatisch schließen", "Cerrar automáticamente las tarjetas de capturas", "Автоматично закривати картки знімків екрана"]),
-    ("Close each screenshot card in the corner by itself after five seconds, unless your pointer is on it", ["Zamyka każdą kartę zrzutu w rogu po pięciu sekundach, chyba że wskaźnik jest na niej", "角落里的每张截图卡片在五秒后自动关闭，除非指针停在上面", "隅のスクリーンショットのカードを、ポインタが乗っていなければ5秒後に自動で閉じます", "Schließt jede Bildschirmfoto-Karte in der Ecke nach fünf Sekunden von selbst, außer der Zeiger liegt darauf", "Cierra cada tarjeta de captura de la esquina a los cinco segundos, salvo que el puntero esté sobre ella", "Закриває кожну картку знімка в куті через п’ять секунд, якщо на ній немає вказівника"]),
+    ("Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it", ["Zamyka każdą kartę zrzutu w rogu po 30 sekundach, chyba że wskaźnik jest na niej", "角落里的每张截图卡片在 30 秒后自动关闭，除非指针停在上面", "隅のスクリーンショットのカードを、ポインタが乗っていなければ30秒後に自動で閉じます", "Schließt jede Bildschirmfoto-Karte in der Ecke nach 30 Sekunden von selbst, außer der Zeiger liegt darauf", "Cierra cada tarjeta de captura de la esquina a los 30 segundos, salvo que el puntero esté sobre ella", "Закриває кожну картку знімка в куті через 30 секунд, якщо на ній немає вказівника"]),
     ("Select", ["Zaznacz", "选择", "選択", "Auswählen", "Seleccionar", "Вибрати"]),
     ("Line", ["Linia", "直线", "直線", "Linie", "Línea", "Лінія"]),
     ("Shape", ["Kształt", "形状", "図形", "Form", "Forma", "Форма"]),
+    ("Filled shape", ["Wypełniony kształt", "填充形状", "塗りつぶし図形", "Gefüllte Form", "Forma rellena", "Заповнена фігура"]),
+    ("Fill shapes instead of outlines", ["Wypełniaj kształty zamiast samych konturów", "使用填充形状而非仅描边", "輪郭の代わりに図形を塗りつぶす", "Formen statt nur Umrisse füllen", "Rellenar formas en lugar de solo contornos", "Заповнювати фігури замість самих контурів"]),
     ("Highlight", ["Zakreśl", "高亮", "ハイライト", "Hervorheben", "Resaltar", "Виділити"]),
     ("Spotlight", ["Reflektor", "聚光灯", "スポットライト", "Spotlight", "Foco", "Прожектор"]),
     ("Select a mark", ["Zaznacz znacznik", "选择一个标记", "マークを選択", "Markierung auswählen", "Selecciona una marca", "Виберіть позначку"]),
@@ -499,10 +511,11 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Select a mark to delete it", ["Zaznacz znacznik do usunięcia", "选择要删除的标记", "削除するマークを選択", "Markierung zum Löschen auswählen", "Selecciona una marca para eliminarla", "Виберіть позначку для видалення"]),
     ("Add a comment…", ["Dodaj komentarz…", "添加评论…", "コメントを追加…", "Kommentar hinzufügen…", "Añadir un comentario…", "Додати коментар…"]),
     ("Arrow comment", ["Komentarz strzałki", "箭头评论", "矢印のコメント", "Pfeilkommentar", "Comentario de la flecha", "Коментар до стрілки"]),
+    ("Comment on arrows", ["Komentuj strzałki", "为箭头添加评论", "矢印にコメント", "Pfeile kommentieren", "Comentar flechas", "Коментувати стрілки"]),
+    ("Open the comment field after drawing an arrow", ["Otwieraj pole komentarza po narysowaniu strzałki", "绘制箭头后打开评论输入框", "矢印を描画した後にコメント欄を開く", "Nach dem Zeichnen eines Pfeils das Kommentarfeld öffnen", "Abrir el campo de comentario al dibujar una flecha", "Відкривати поле коментаря після малювання стрілки"]),
     ("Save comment", ["Zapisz komentarz", "保存评论", "コメントを保存", "Kommentar speichern", "Guardar comentario", "Зберегти коментар"]),
     ("Save comment · Return", ["Zapisz komentarz · Enter", "保存评论 · 回车", "コメントを保存 · Enter", "Kommentar speichern · Enter", "Guardar comentario · Enter", "Зберегти коментар · Enter"]),
     ("Delete comment", ["Usuń komentarz", "删除评论", "コメントを削除", "Kommentar löschen", "Eliminar comentario", "Видалити коментар"]),
-    ("Delete arrow", ["Usuń strzałkę", "删除箭头", "矢印を削除", "Pfeil löschen", "Eliminar flecha", "Видалити стрілку"]),
     ("Edit comment", ["Edytuj komentarz", "编辑评论", "コメントを編集", "Kommentar bearbeiten", "Editar comentario", "Редагувати коментар"]),
     ("Return saves changes. Esc cancels. Deleting the arrow also removes its comment.", ["Enter zapisuje zmiany. Esc anuluje. Usunięcie strzałki usuwa też jej komentarz.", "回车保存更改。Esc 取消。删除箭头也会移除其评论。", "Enter で変更を保存。Esc でキャンセル。矢印を削除するとコメントも削除されます。", "Enter speichert Änderungen. Esc bricht ab. Das Löschen des Pfeils entfernt auch seinen Kommentar.", "Enter guarda los cambios. Esc cancela. Eliminar la flecha también elimina su comentario.", "Enter зберігає зміни. Esc скасовує. Видалення стрілки також видаляє її коментар."]),
     ("Return saves the comment. Esc keeps just the arrow.", ["Enter zapisuje komentarz. Esc zostawia samą strzałkę.", "回车保存评论。Esc 仅保留箭头。", "Enter でコメントを保存。Esc で矢印だけを残します。", "Enter speichert den Kommentar. Esc behält nur den Pfeil.", "Enter guarda el comentario. Esc deja solo la flecha.", "Enter зберігає коментар. Esc залишає лише стрілку."]),
@@ -568,7 +581,7 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
     ("No image on clipboard", "Aucune image dans le presse-papiers"),
     ("Couldn't paste image", "Impossible de coller l’image"),
     ("Auto-close screenshot cards", "Fermer automatiquement les vignettes de capture"),
-    ("Close each screenshot card in the corner by itself after five seconds, unless your pointer is on it", "Ferme chaque vignette de capture dans le coin au bout de cinq secondes, sauf si le pointeur est dessus"),
+    ("Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it", "Ferme chaque vignette de capture dans le coin au bout de 30 secondes, sauf si le pointeur est dessus"),
     ("Windows wants your OK in Startup Apps first.", "Windows veut d'abord votre accord dans Applications au démarrage."),
 ];
 
@@ -604,7 +617,7 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("No image on clipboard", "Nenhuma imagem na área de transferência"),
     ("Couldn't paste image", "Não foi possível colar a imagem"),
     ("Auto-close screenshot cards", "Fechar cartões de captura automaticamente"),
-    ("Close each screenshot card in the corner by itself after five seconds, unless your pointer is on it", "Fecha cada cartão de captura no canto após cinco segundos, a menos que o ponteiro esteja sobre ele"),
+    ("Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it", "Fecha cada cartão de captura no canto após 30 segundos, a menos que o ponteiro esteja sobre ele"),
     ("Windows wants your OK in Startup Apps first.", "O Windows quer seu OK primeiro em Aplicativos de inicialização."),
 ];
 
@@ -640,7 +653,7 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("No image on clipboard", "В буфере обмена нет изображения"),
     ("Couldn't paste image", "Не удалось вставить изображение"),
     ("Auto-close screenshot cards", "Автоматически закрывать карточки снимков"),
-    ("Close each screenshot card in the corner by itself after five seconds, unless your pointer is on it", "Закрывает каждую карточку снимка в углу через пять секунд, если на ней нет указателя"),
+    ("Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it", "Закрывает каждую карточку снимка в углу через 30 секунд, если на ней нет указателя"),
     ("Windows wants your OK in Startup Apps first.", "Windows сначала хочет вашего согласия в Приложениях автозагрузки."),
 ];
 
@@ -677,7 +690,7 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("No image on clipboard", "Nincs kép a vágólapon"),
     ("Couldn't paste image", "Nem sikerült beilleszteni a képet"),
     ("Auto-close screenshot cards", "Képernyőkép-kártyák automatikus bezárása"),
-    ("Close each screenshot card in the corner by itself after five seconds, unless your pointer is on it", "Öt másodperc után bezárja a sarokban lévő képernyőkép-kártyákat, hacsak nincs rajtuk a mutató"),
+    ("Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it", "30 másodperc után bezárja a sarokban lévő képernyőkép-kártyákat, hacsak nincs rajtuk a mutató"),
     ("Windows wants your OK in Startup Apps first.", "A Windows előbb az Ön jóváhagyását kéri az Indítópult alkalmazásoknál."),
 ];
 
@@ -713,6 +726,6 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     ("No image on clipboard", "Panoda görüntü yok"),
     ("Couldn't paste image", "Görüntü yapıştırılamadı"),
     ("Auto-close screenshot cards", "Ekran görüntüsü kartlarını otomatik kapat"),
-    ("Close each screenshot card in the corner by itself after five seconds, unless your pointer is on it", "Köşedeki her ekran görüntüsü kartını, işaretçi üzerinde değilse beş saniye sonra kendiliğinden kapatır"),
+    ("Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it", "Köşedeki her ekran görüntüsü kartını, işaretçi üzerinde değilse 30 saniye sonra kendiliğinden kapatır"),
     ("Windows wants your OK in Startup Apps first.", "Windows önce Başlangıç Uygulamaları'nda onayınızı istiyor."),
 ];

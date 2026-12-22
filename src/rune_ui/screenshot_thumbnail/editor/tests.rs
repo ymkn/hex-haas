@@ -222,6 +222,136 @@ fn a_recording_opens_on_its_poster_and_keeps_its_size_once_its_frames_are_read()
 }
 
 #[test]
+fn upgrading_a_recording_keeps_live_words_that_arrived_first() {
+    let mut recording = Clip::new(
+        "/tmp/recording.mp4".into(),
+        12_000,
+        vec![(0, shot([800, 600], 2.0))],
+        Vec::new(),
+    );
+    let arrived = vec![clip::Word {
+        t0: 100,
+        t1: 400,
+        text: "Arrived".into(),
+    }];
+    recording.set_words(arrived.clone());
+    let loaded = Clip::new(
+        "/tmp/recording.mp4".into(),
+        12_000,
+        vec![(0, shot([800, 600], 1.0))],
+        Vec::new(),
+    );
+    recording.upgrade(loaded);
+    assert_eq!(recording.words, arrived);
+    assert_eq!(recording.words_in_trim(), "Arrived");
+
+    // A loaded clip with its own words still replaces an empty snapshot.
+    let mut empty = Clip::new(
+        "/tmp/recording.mp4".into(),
+        12_000,
+        vec![(0, shot([800, 600], 2.0))],
+        Vec::new(),
+    );
+    let loaded_words = vec![clip::Word {
+        t0: 0,
+        t1: 100,
+        text: "Final".into(),
+    }];
+    empty.upgrade(Clip::new(
+        "/tmp/recording.mp4".into(),
+        12_000,
+        vec![(0, shot([800, 600], 1.0))],
+        loaded_words.clone(),
+    ));
+    assert_eq!(empty.words, loaded_words);
+}
+
+#[test]
+fn presented_callback_receives_the_open_result_once() {
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = Arc::clone(&seen);
+    let presented = clip::shared_presented(Some(Box::new(move |result| {
+        sink.lock().unwrap().push(result);
+    })));
+    clip::finish_presented(
+        &presented,
+        Err("the screenshot editor is unavailable".into()),
+    );
+    clip::finish_presented(&presented, Ok(()));
+    assert_eq!(
+        seen.lock().unwrap().as_slice(),
+        [Err("the screenshot editor is unavailable".into())]
+    );
+}
+
+#[test]
+fn late_words_reach_only_the_matching_open_recording() {
+    let mut editor = Editor {
+        clip: Some(clip()),
+        screen: [960.0, 640.0],
+        on: true,
+        ..Editor::default()
+    };
+    let arrived = vec![clip::Word {
+        t0: 200,
+        t1: 900,
+        text: "Late".into(),
+    }];
+    assert!(
+        !editor.set_recording_words(std::path::Path::new("/tmp/other.mp4"), arrived.clone()),
+        "another movie is left alone"
+    );
+    assert!(
+        editor
+            .clip
+            .as_ref()
+            .unwrap()
+            .words_in_trim()
+            .contains("picker")
+    );
+    assert!(
+        editor.set_recording_words(std::path::Path::new("/tmp/recording.mp4"), arrived.clone())
+    );
+    assert_eq!(editor.clip.as_ref().unwrap().words_in_trim(), "Late");
+}
+
+#[test]
+fn recording_cards_take_late_words_only_for_their_movie() {
+    let movie = std::path::PathBuf::from("/tmp/card-recording.mp4");
+    let image = rune::ImageCache::new(Arc::new(|| {})).rgba(1, 1, vec![255; 4]);
+    let shot = crate::rune_ui::screenshot_thumbnail::Shot {
+        path: movie.clone(),
+        image,
+        size: [1, 1],
+        full_size: Some([1, 1]),
+        scale: 1.0,
+        recording: Some(crate::rune_ui::screenshot_thumbnail::Recording {
+            duration_ms: 4_000,
+            bytes: None,
+            has_audio: true,
+            words: Vec::new(),
+        }),
+    };
+    let mut cards = crate::rune_ui::screenshot_thumbnail::Cards::one(shot, false);
+    let arrived = vec![clip::Word {
+        t0: 100,
+        t1: 400,
+        text: "arrived".into(),
+    }];
+    assert!(!cards.update_recording_words(std::path::Path::new("/tmp/other.mp4"), arrived.clone()));
+    assert!(
+        cards
+            .cards
+            .first()
+            .and_then(|card| card.shot.recording.as_ref())
+            .is_some_and(|recording| recording.words.is_empty())
+    );
+    assert!(cards.update_recording_words(&movie, arrived.clone()));
+    let card = cards.cards.first().unwrap();
+    assert_eq!(card.shot.recording.as_ref().unwrap().words, arrived);
+}
+
+#[test]
 fn a_recording_sends_a_sheet_of_the_frames_it_keeps() {
     let mut recording = clip();
     recording.drag(clip::Handle::End, 3_000);
@@ -698,6 +828,38 @@ fn the_toolbar_offers_undo_and_redo_once_they_can_act() {
 }
 
 #[test]
+fn v11_undo_and_redo_render_with_the_ghost_muted_icon_ink() {
+    const SCREEN: [f32; 2] = [1920.0, 1080.0];
+    let editor = Editor::still(shot([1440, 900], 1.0), SCREEN);
+    assert!(editor.layout().show_history);
+    use crate::rune_ui::controls::Paint;
+    let mut rt = runtime(editor, SCREEN);
+    rt.frame(0.0);
+    let nodes = rt.elements();
+    let expected = Paint::new(true, 2.0).k.c.icon_muted;
+    for key in ["undo", "redo"] {
+        let root = nodes
+            .iter()
+            .position(|e| e.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("missing {key}"));
+        let color = nodes
+            .iter()
+            .find_map(|e| {
+                let mut parent = e.parent;
+                while let Some(index) = parent {
+                    if index == root {
+                        return e.text_color;
+                    }
+                    parent = nodes.get(index).and_then(|node| node.parent);
+                }
+                None
+            })
+            .unwrap_or_else(|| panic!("missing glyph for {key}"));
+        assert_eq!(color, expected, "{key} should be GhostMuted");
+    }
+}
+
+#[test]
 fn wide_toolbar_places_options_history_and_actions_on_one_row_without_overlap() {
     use crate::rune_ui::controls::METRICS;
     const SCREEN: [f32; 2] = [1920.0, 1080.0];
@@ -739,13 +901,8 @@ fn wide_toolbar_places_options_history_and_actions_on_one_row_without_overlap() 
         last_tool[0] + last_tool[2] <= options[0] + 0.5,
         "options sit right of the last tool: {last_tool:?} / {options:?}"
     );
-    let history = [rect("undo"), rect("redo"), rect("clear-marks")];
-    let actions = [
-        button(tr("Copy")),
-        button(tr("Send to…")),
-        rect("markup-more"),
-        rect("close"),
-    ];
+    let history = [rect("undo"), rect("redo")];
+    let actions = [rect("send-to"), button(tr("Copy")), rect("markup-more")];
     let mut row = vec![rect("markup-tools"), options];
     row.extend(history);
     row.extend(actions);
@@ -766,6 +923,15 @@ fn wide_toolbar_places_options_history_and_actions_on_one_row_without_overlap() 
             "controls overlap or are out of order: {a:?} then {b:?}"
         );
     }
+    let toggle = rect("annotation-comment");
+    assert!(
+        toggle[0] >= options[0] - 0.5 && toggle[0] + toggle[2] <= options[0] + options[2] + 0.5,
+        "Comment on arrows switch fits inside Arrow options: {toggle:?} / {options:?}"
+    );
+    assert!(
+        (toggle[1] + toggle[3] * 0.5 - toolbar_center).abs() <= 1.5,
+        "Comment on arrows switch stays on the toolbar row: {toggle:?}"
+    );
     for key in [
         "tool-V",
         "tool-P",
@@ -779,9 +945,8 @@ fn wide_toolbar_places_options_history_and_actions_on_one_row_without_overlap() 
         "tool-C",
         "undo",
         "redo",
-        "clear-marks",
+        "send-to",
         "markup-more",
-        "close",
     ] {
         let [_, _, _, height] = rect(key);
         assert!(
@@ -790,19 +955,14 @@ fn wide_toolbar_places_options_history_and_actions_on_one_row_without_overlap() 
         );
     }
     let more = rect("markup-more");
-    let close = rect("close");
     assert!(
-        close[0] >= more[0] + more[2] && close[0] - (more[0] + more[2]) <= 4.0,
-        "More sits immediately before Close: {more:?} then {close:?}"
-    );
-    assert!(
-        ((panel[0] + panel[2] - PAD) - (close[0] + close[2])).abs() <= 1.0,
-        "Close stays at the right padding edge"
+        ((panel[0] + panel[2] - PAD) - (more[0] + more[2])).abs() <= 1.0,
+        "More stays at the right padding edge: {more:?} in {panel:?}"
     );
 }
 
 #[test]
-fn crop_and_empty_select_reserve_no_options_row_or_height() {
+fn crop_offers_options_while_empty_select_reserves_no_options_row() {
     const SCREEN: [f32; 2] = [1920.0, 1080.0];
     let arrow = Editor::still(shot([1440, 900], 1.0), SCREEN);
     let baseline = arrow.layout();
@@ -812,19 +972,37 @@ fn crop_and_empty_select_reserve_no_options_row_or_height() {
 
     let mut crop = Editor::still(shot([1440, 900], 1.0), SCREEN);
     crop.pick(Tool::Crop);
-    assert!(!toolbar::has_options(&crop), "Crop has no controls");
-    assert_eq!(toolbar::options_width(&crop), 0.0);
+    assert!(toolbar::has_options(&crop), "Crop shows Reset and Done");
+    let crop_width = toolbar::options_width(&crop);
+    assert!(crop_width > 0.0);
     let crop_layout = crop.layout();
-    assert_eq!(crop_layout.options[3], 0.0, "Crop reserves no empty row");
+    assert_eq!(
+        crop_layout.options[3], OPTIONS_H,
+        "Crop keeps its options row"
+    );
+    assert_eq!(crop_layout.options[2], crop_width);
+    assert_eq!(crop_layout.bar_h, TOOLS_H, "wide Crop stays on one row");
+    assert!(crop_layout.crop_pad > 0.0, "Crop reserves handle clearance");
     assert_eq!(
         crop_layout.image[1],
-        PAD + crop_layout.bar_h + GAP,
-        "canvas follows the actual toolbar height"
+        PAD + crop_layout.bar_h + GAP + crop_layout.crop_pad,
+        "canvas clears the toolbar and crop handles"
     );
-    assert_eq!(crop_layout.image[1], baseline.image[1]);
     let mut rt = runtime(crop, SCREEN);
     rt.frame(0.0);
-    assert!(element_rect(&rt, "annotation-options").is_none());
+    let panel = element_rect(&rt, "panel").expect("panel");
+    let options = element_rect(&rt, "annotation-options").expect("crop options");
+    assert!(close_rect(
+        options,
+        [
+            panel[0] + crop_layout.options[0],
+            panel[1] + crop_layout.options[1],
+            crop_layout.options[2],
+            crop_layout.options[3],
+        ]
+    ));
+    assert!(element_rect(&rt, "crop-reset").is_some());
+    assert!(element_rect(&rt, "crop-done").is_some());
     assert!(element_rect(&rt, "markup-tools").is_some());
     assert!(element_rect(&rt, "markup-actions").is_some());
 
@@ -840,6 +1018,7 @@ fn crop_and_empty_select_reserve_no_options_row_or_height() {
         select_layout.options[3], 0.0,
         "Select reserves no empty row"
     );
+    assert_eq!(select_layout.bar_h, TOOLS_H);
     assert_eq!(
         select_layout.image[1],
         PAD + select_layout.bar_h + GAP,
@@ -910,15 +1089,19 @@ fn narrow_toolbar_fits_without_clipping_and_without_fixed_rows() {
                 "{screen:?} {tool:?}: {:?}",
                 layout.panel
             );
-            let inner = pw - 2.0 * PAD;
             assert_eq!(layout.options[3], OPTIONS_H, "{screen:?} {tool:?}");
-            assert_eq!(layout.options[2], width.min(inner), "{screen:?} {tool:?}");
+            assert!(
+                layout.options[2] <= width,
+                "{screen:?} {tool:?}: {:?}",
+                layout.options
+            );
             assert!(
                 layout.options[0] >= PAD - 0.5
                     && layout.options[0] + layout.options[2] <= pw - PAD + 0.5,
                 "{screen:?} {tool:?} options overflow: {:?}",
                 layout.options
             );
+            assert_eq!(layout.bar_h, TOOLS_H, "{screen:?} {tool:?}");
             assert!(
                 layout.options[1] >= PAD - 0.5
                     && layout.options[1] + layout.options[3] <= ph - PAD + 0.5,
@@ -960,23 +1143,22 @@ fn narrow_toolbar_fits_without_clipping_and_without_fixed_rows() {
                 "tool-R",
                 "tool-T",
                 "tool-C",
-                "undo",
-                "redo",
-                "clear-marks",
                 "markup-more",
-                "close",
             ] {
                 controls.push(
                     element_rect(&rt, key)
                         .unwrap_or_else(|| panic!("missing {key} for {screen:?} {tool:?}")),
                 );
             }
-            for label in [tr("Copy"), tr("Send to…")] {
-                controls.push(
-                    button_rect(&rt, label)
-                        .unwrap_or_else(|| panic!("missing {label} for {screen:?} {tool:?}")),
-                );
+            for key in ["undo", "redo", "send-to"] {
+                if let Some(rect) = element_rect(&rt, key) {
+                    controls.push(rect);
+                }
             }
+            controls.push(
+                button_rect(&rt, tr("Copy"))
+                    .unwrap_or_else(|| panic!("missing Copy for {screen:?} {tool:?}")),
+            );
             for r in &controls {
                 assert!(r[2] > 0.0 && r[3] > 0.0, "{screen:?} {tool:?}: {r:?}");
                 assert!(
@@ -1049,36 +1231,39 @@ fn drags_on_the_shot_draw_each_tool() {
     );
 
     editor.pick(Tool::Crop);
-    editor.draw(Phase::Down, [50.0, 60.0]);
+    editor.draw(Phase::Down, [800.0, 600.0]);
     editor.draw(Phase::Move, [450.0, 360.0]);
-    assert!(editor.cropping.is_some());
+    assert!(editor.gesture.is_some());
+    assert!(
+        editor.cropping.is_none(),
+        "v11 Crop drags the frame, not a crop box"
+    );
     assert_eq!(
         editor.viewport(),
         [0.0, 0.0, 800.0, 600.0],
         "Crop edits the full source while dragging"
     );
     editor.draw(Phase::Up, [450.0, 360.0]);
-    assert_eq!(editor.crop, Some([50.0, 60.0, 400.0, 300.0]));
-    assert_eq!(
-        editor.active_tool(),
-        Tool::Select,
-        "a valid crop applies and returns to Select"
-    );
-    assert_eq!(editor.viewport(), [50.0, 60.0, 400.0, 300.0]);
+    assert_eq!(editor.crop, Some([0.0, 0.0, 450.0, 360.0]));
+    assert_eq!(editor.active_tool(), Tool::Crop, "releasing stays in Crop");
+    assert_eq!(editor.viewport(), [0.0, 0.0, 800.0, 600.0]);
+    editor.apply_crop();
+    assert_eq!(editor.active_tool(), Tool::Select);
+    assert_eq!(editor.viewport(), [0.0, 0.0, 450.0, 360.0]);
     editor.pick(Tool::Crop);
     assert_eq!(
         editor.viewport(),
         [0.0, 0.0, 800.0, 600.0],
         "re-entering Crop shows the full source again"
     );
-    editor.draw(Phase::Down, [70.0, 70.0]);
-    editor.draw(Phase::Up, [70.0, 70.0]);
-    assert_eq!(editor.crop, None, "a click clears the crop");
+    editor.reset_crop();
+    assert_eq!(editor.crop, None, "Reset clears the crop");
     assert_eq!(
         editor.active_tool(),
         Tool::Crop,
         "a crop reset stays in Crop"
     );
+    assert_eq!(editor.effective_crop(), [0.0, 0.0, 800.0, 600.0]);
 }
 
 #[test]
@@ -1088,30 +1273,34 @@ fn crop_drag_applies_viewport_and_exports_pixels_through_undo_and_redo() {
     assert_eq!(export_of(&editor).crop, None);
 
     editor.pick(Tool::Crop);
-    editor.draw(Phase::Down, [50.0, 60.0]);
-    editor.draw(Phase::Move, [450.0, 360.0]);
+    editor.draw(Phase::Down, [0.0, 0.0]);
+    editor.draw(Phase::Move, [50.0, 60.0]);
     assert_eq!(
         editor.viewport(),
         [0.0, 0.0, 800.0, 600.0],
         "the live crop still shows the whole shot"
     );
-    editor.draw(Phase::Up, [450.0, 360.0]);
-    assert_eq!(editor.crop, Some([50.0, 60.0, 400.0, 300.0]));
+    editor.draw(Phase::Up, [50.0, 60.0]);
+    assert_eq!(editor.crop, Some([50.0, 60.0, 750.0, 540.0]));
+    assert_eq!(editor.active_tool(), Tool::Crop, "releasing stays in Crop");
+    assert_eq!(editor.selected_index(), None);
+    assert_eq!(editor.viewport(), [0.0, 0.0, 800.0, 600.0]);
+    editor.apply_crop();
     assert_eq!(editor.active_tool(), Tool::Select);
     assert_eq!(editor.selected_index(), None);
-    assert_eq!(editor.viewport(), [50.0, 60.0, 400.0, 300.0]);
+    assert_eq!(editor.viewport(), [50.0, 60.0, 750.0, 540.0]);
 
     let layout = editor.layout();
     assert_eq!(layout.options[3], 0.0, "Select has no empty options row");
     assert_eq!(
         layout.image[2..],
-        [400.0, 300.0],
-        "the visible shot is the cropped viewport at native points"
+        [375.0, 270.0],
+        "the visible shot fits the cropped viewport at its native 2x points"
     );
 
     let shot_rgba = editor.shot.as_ref().unwrap().rgba.clone();
     let cropped = export::decode_bytes(&export_of(&editor).png().unwrap()).unwrap();
-    assert_eq!(cropped.size, [400, 300]);
+    assert_eq!(cropped.size, [750, 540]);
     assert_eq!(
         &cropped.rgba[..4],
         &shot_rgba[(60 * 800 + 50) * 4..(60 * 800 + 50) * 4 + 4]
@@ -1125,10 +1314,10 @@ fn crop_drag_applies_viewport_and_exports_pixels_through_undo_and_redo() {
     assert_eq!(&restored.rgba[..4], &shot_rgba[..4]);
 
     editor.redo();
-    assert_eq!(editor.crop, Some([50.0, 60.0, 400.0, 300.0]));
-    assert_eq!(editor.viewport(), [50.0, 60.0, 400.0, 300.0]);
+    assert_eq!(editor.crop, Some([50.0, 60.0, 750.0, 540.0]));
+    assert_eq!(editor.viewport(), [50.0, 60.0, 750.0, 540.0]);
     let redone = export::decode_bytes(&export_of(&editor).png().unwrap()).unwrap();
-    assert_eq!(redone.size, [400, 300]);
+    assert_eq!(redone.size, [750, 540]);
     assert_eq!(&redone.rgba[..4], &cropped.rgba[..4]);
 
     let mut rt = runtime(editor, [1470.0, 956.0]);
@@ -1148,10 +1337,10 @@ fn crop_drag_applies_viewport_and_exports_pixels_through_undo_and_redo() {
             && ((shot[1] - (panel[1] + layout.image[1])).abs()) <= 1.0,
         "visible shot sits at the layout image rect"
     );
-    assert_eq!((shot[2], shot[3]), (400.0, 300.0), "clipped viewport");
+    assert_eq!((shot[2], shot[3]), (375.0, 270.0), "clipped viewport");
     assert_eq!(
         (source[2], source[3]),
-        (800.0, 600.0),
+        (400.0, 300.0),
         "full source content"
     );
     assert!(((source[0] - (shot[0] - 50.0 * layout.fit)).abs()) <= 1.0);
@@ -1281,10 +1470,12 @@ fn undo_takes_back_the_last_mark_then_the_crop() {
     let mut editor = Editor::still(shot([800, 600], 2.0), [1470.0, 956.0]);
     let mut tx = Tx::default();
     editor.pick(Tool::Crop);
-    editor.draw(Phase::Down, [0.0, 0.0]);
+    editor.draw(Phase::Down, [800.0, 600.0]);
     editor.draw(Phase::Move, [100.0, 100.0]);
     editor.draw(Phase::Up, [100.0, 100.0]);
     assert_eq!(editor.crop, Some([0.0, 0.0, 100.0, 100.0]));
+    assert_eq!(editor.active_tool(), Tool::Crop);
+    editor.apply_crop();
     assert_eq!(editor.active_tool(), Tool::Select);
     editor.pick(Tool::Box);
     editor.draw(Phase::Down, [0.0, 0.0]);
@@ -1546,6 +1737,49 @@ fn the_words_row_grows_to_three_lines() {
     };
     let [.., ph] = editor.layout().panel;
     assert!(ph <= 956.0 - MARGIN, "{ph}: the panel still fits");
+}
+
+#[test]
+fn native_window_bounds_popups_to_window_and_uses_initial_chrome_insets() {
+    let mut editor = Editor::still(shot([400, 120], 2.0), [1440.0, 900.0]);
+    let (_, window) = rune::App::new(rune::AppSpec::new(
+        "test",
+        (100.0, 100.0),
+        || (),
+        |_, _| rune::el(),
+    ))
+    .window(rune::WindowSpec::new(
+        "test-editor",
+        rune::AppSpec::new("test", (100.0, 100.0), Editor::default, view::view),
+    ));
+    editor.window = Some(window);
+    let insets = editor.effective_chrome_insets();
+    #[cfg(target_os = "macos")]
+    assert!(
+        insets.leading > 0.0,
+        "macOS reserves traffic-light width before frame 0"
+    );
+    let layout = editor.layout_with(insets);
+    assert_eq!(layout.panel[0], 0.0);
+    assert_eq!(layout.panel[1], 0.0);
+    assert_eq!(
+        editor.popup_bounds(&layout),
+        [layout.panel[2], layout.panel[3]],
+        "popups measure the native window rather than the whole display"
+    );
+    // Open the Color picker on a shallow native window and confirm the menu stays inside the window.
+    let mut rt = runtime(editor, [layout.panel[2], layout.panel[3]]);
+    rt.set_chrome_insets(insets);
+    rt.frame(0.0);
+    rt.click("annotation-color");
+    rt.settle_all();
+    rt.frame(0.0);
+    let menu = element_rect(&rt, "annotation-popup").expect("color menu");
+    assert!(
+        menu[1] + menu[3] <= layout.panel[3] + 1.0,
+        "menu {menu:?} must fit inside window height {}",
+        layout.panel[3]
+    );
 }
 
 fn key(key: Key) -> KeyEvent {
