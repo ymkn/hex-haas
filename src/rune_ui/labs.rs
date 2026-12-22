@@ -9,6 +9,7 @@
 mod backup_microphone;
 mod clipboard_phrase;
 mod group;
+mod header;
 #[cfg(target_os = "macos")]
 mod hud_height;
 mod keys;
@@ -27,7 +28,8 @@ use std::borrow::Cow;
 
 use rune::{El, Icon, TextEdit, Tx, row, text};
 
-pub(super) use self::store::{page, search_field, tabs};
+pub(in crate::rune_ui) use self::header::{header_actions, view_switch};
+pub(super) use self::store::page;
 use super::controls::{self, Paint};
 use super::icons::{
     BOOK, CAMERA, CIRCLE_X, CLOCK, FOLDER, GLOBE, KEYBOARD, LANGUAGES, MIC, MOUSE, PANEL, SPARKLES,
@@ -133,6 +135,7 @@ pub(super) struct Store {
     recording: recording::State,
     pub(super) search: TextEdit,
     pub(super) tab: Tab,
+    pub(super) enabled_only: bool,
     /// The chip selected: only this group's labs show.
     pub(super) group: Option<Group>,
     /// Labs › Rewrite by voice's phrase while it's on: a draft, so invalid words
@@ -447,6 +450,7 @@ pub(super) fn reveal(ui: &mut Ui, link: &LabsLink, tx: &mut Tx) {
     super::show(ui, super::Destination::Settings, tx);
     open(ui, tx);
     let store = &mut ui.lab_store;
+    store.enabled_only = link.turned_on;
     store.tab = if link.turned_on {
         Tab::On
     } else {
@@ -712,6 +716,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
         }
     }
     rows.push(row(Feature::Appearance, Some(&PANEL)));
+    rows.push(row(Feature::RefinedNavigation, Some(&PANEL)));
     rows.push(row(Feature::ClassicIndicator, Some(&WAVE)));
     rows.push(row(Feature::RiseAndFallSounds, Some(&VOLUME)));
     // Every OS's dictation can read text from the focused window screenshot
@@ -874,6 +879,9 @@ fn rows(ui: &Ui) -> Vec<Row> {
                     rows.push(row(feature, Some(&CAMERA)));
                 }
             }
+            // The screenshot editor's still Copy closes it and its card.
+            #[cfg(hex_capture)]
+            rows.push(row(Feature::ScreenshotCopyCloses, Some(&CAMERA)));
             // macOS 27's SCClipBufferingOutput keeps a rolling 15 s display ring in replayd.
             #[cfg(hex_capture)]
             if Feature::AnnotateReplay.on_this_os() {
@@ -1347,10 +1355,17 @@ fn caps_lock_light(ui: &Ui, p: Paint) -> El {
         .iter()
         .position(|light| *light == ui.settings.labs.caps_lock_light)
         .unwrap_or(0);
-    controls::segmented(p, "caps-lock-light", &labels, selected, |ui, index| {
-        let light = CapsLockLight::ALL[index];
-        ui.update(|settings| settings.labs.caps_lock_light = light);
-    })
+    controls::segmented(
+        p,
+        "caps-lock-light",
+        tr("Recording light"),
+        &labels,
+        selected,
+        |ui, index| {
+            let light = CapsLockLight::ALL[index];
+            ui.update(|settings| settings.labs.caps_lock_light = light);
+        },
+    )
 }
 
 /// Which of the four styles every dictation is written as. Four labels no
@@ -1393,10 +1408,17 @@ fn appearance_theme(ui: &Ui, p: Paint) -> El {
         .iter()
         .position(|theme| *theme == ui.settings.labs.appearance_theme)
         .unwrap_or(0);
-    controls::segmented(p, "appearance-theme", &labels, selected, |ui, index| {
-        let theme = AppearanceTheme::ALL[index];
-        ui.update(|settings| settings.labs.appearance_theme = theme);
-    })
+    controls::segmented(
+        p,
+        "appearance-theme",
+        tr("Theme"),
+        &labels,
+        selected,
+        |ui, index| {
+            let theme = AppearanceTheme::ALL[index];
+            ui.update(|settings| settings.labs.appearance_theme = theme);
+        },
+    )
 }
 
 /// How long the model sits unused before it unloads.

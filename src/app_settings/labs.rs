@@ -461,6 +461,10 @@ pub struct LabsSettings {
     /// A read-only Shortcuts pane lists every available keyboard shortcut in
     /// one place (every OS, dev builds; Labs › Keyboard shortcuts).
     pub keyboard_shortcuts: bool,
+    /// The window uses the refined navigation layout: an underline rail in
+    /// Labs, drill-in Settings, and anchored split dividers (every OS, dev
+    /// builds; Labs › Refined navigation).
+    pub refined_navigation: bool,
     /// The languages Labs › Only my languages limits Auto to, as language
     /// codes, for every model; each model reads the ones it supports, and
     /// none of them leaves Auto as it was.
@@ -492,6 +496,10 @@ pub struct LabsSettings {
     /// few seconds, as macOS's own thumbnail does (macOS; Labs › Auto-close
     /// screenshot cards).
     pub screenshot_auto_close: bool,
+    /// With Screenshots on, a successful Copy in the still screenshot editor
+    /// closes the editor and dismisses the card it came from (macOS; Labs ›
+    /// Close editor after copy).
+    pub screenshot_copy_closes: bool,
     /// With Screenshots on, the screenshot and record shortcuts open one picker
     /// with a capture bar, a finer crosshair, Shift to annotate, and a Trash
     /// target while dragging a card (macOS; Labs › Unified capture).
@@ -788,6 +796,7 @@ impl Default for LabsSettings {
             translate: false,
             local_ocr: false,
             keyboard_shortcuts: false,
+            refined_navigation: false,
             auto_languages: Vec::new(),
             annotate_agent_tools: false,
             annotate_agent_install: false,
@@ -796,6 +805,7 @@ impl Default for LabsSettings {
             annotate_repeat_send: false,
             annotate_arrow_suggestions: false,
             screenshot_auto_close: false,
+            screenshot_copy_closes: false,
             unified_capture: false,
             api_processing: false,
             api_timestamps: false,

@@ -112,6 +112,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::MeetingAudioSource => "lab-meeting-audio-source",
         Feature::MiddleMouseDictation => "lab-middle-mouse-dictation",
         Feature::ScreenshotAutoClose => "lab-screenshot-auto-close",
+        Feature::ScreenshotCopyCloses => "lab-screenshot-copy-closes",
         Feature::HideMeetingMenuBarTimer => "lab-hide-meeting-menu-bar-timer",
         Feature::DictationMenu => "lab-dictation-menu",
         Feature::LiquidGlassHud => "lab-liquid-glass-hud",
@@ -143,5 +144,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::WindowsProxySignIn => "lab-windows-proxy-sign-in",
         Feature::LocalOcr => "lab-local-ocr",
         Feature::KeyboardShortcuts => "lab-keyboard-shortcuts",
+        Feature::RefinedNavigation => "lab-refined-navigation",
     }
 }

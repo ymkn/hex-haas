@@ -107,6 +107,7 @@ impl Feature {
             Self::MeetingAudioSource => "Choose meeting audio",
             Self::MiddleMouseDictation => "Middle mouse dictation",
             Self::ScreenshotAutoClose => "Auto-close screenshot cards",
+            Self::ScreenshotCopyCloses => "Close editor after copy",
             Self::HideMeetingMenuBarTimer => "Hide meeting timer in menu bar",
             Self::DictationMenu => "Dictate from menu bar",
             Self::LiquidGlassHud => "Liquid Glass HUD",
@@ -140,6 +141,7 @@ impl Feature {
             Self::WindowsProxySignIn => "Sign in to proxies with Windows",
             Self::LocalOcr => "Read text from screen",
             Self::KeyboardShortcuts => "Keyboard shortcuts",
+            Self::RefinedNavigation => "Refined navigation",
         }
     }
 
@@ -444,6 +446,9 @@ impl Feature {
             Self::ScreenshotAutoClose => {
                 "Close each screenshot card in the corner by itself after 30 seconds, unless your pointer is on it"
             }
+            Self::ScreenshotCopyCloses => {
+                "Copying an edited screenshot closes the editor and dismisses its card in the corner"
+            }
             Self::HideMeetingMenuBarTimer => {
                 "Show only Hex's recording icon in the menu bar while a meeting records, without the elapsed time beside it"
             }
@@ -531,6 +536,9 @@ impl Feature {
                 "Read text from the focused window screenshot with local OCR and add it as dictation context"
             }
             Self::KeyboardShortcuts => "List available shortcuts.",
+            Self::RefinedNavigation => {
+                "Underline rail in Labs, drill-in Settings, and anchored split dividers"
+            }
         }
     }
 }
