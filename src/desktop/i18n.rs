@@ -18,6 +18,7 @@ mod airpods_stereo;
 mod backup_microphone;
 mod bluetooth_warm;
 mod calls;
+mod capture_intro;
 mod capture_unification;
 mod chinese_output;
 mod classic_indicator;
@@ -75,6 +76,7 @@ mod remote_transcription;
 mod rise_and_fall;
 mod routing;
 mod russian;
+mod screenshot_arrows;
 mod screenshot_copy_closes;
 mod screenshot_workflow;
 mod screenshots;
@@ -405,6 +407,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         recording_editor::TRANSLATIONS,
         screenshots::TRANSLATIONS,
         stills::TRANSLATIONS,
+        capture_intro::TRANSLATIONS,
         capture_unification::TRANSLATIONS,
         unified_capture::TRANSLATIONS,
         routing::TRANSLATIONS,
@@ -432,6 +435,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         shortcut_picks_mode::TRANSLATIONS,
         shortcut_screens::TRANSLATIONS,
         navigation::TRANSLATIONS,
+        screenshot_arrows::TRANSLATIONS,
         screenshot_copy_closes::TRANSLATIONS,
         recording_shift_ink::TRANSLATIONS,
         shortcuts::TRANSLATIONS,
@@ -929,6 +933,8 @@ mod tests {
         #[cfg(hex_capture)]
         include_str!("../rune_ui/capture/annotate.rs"),
         #[cfg(hex_capture)]
+        include_str!("../rune_ui/capture/intro.rs"),
+        #[cfg(hex_capture)]
         include_str!("../rune_ui/capture_capsule/mod.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/capture_capsule/flow.rs"),
@@ -1095,6 +1101,28 @@ mod tests {
             }
         }
         assert!(checked > 300, "only {checked} translated strings found");
+    }
+
+    /// The screenshot editor's arrow style picker strings live outside
+    /// `SOURCES` and include enum-backed names, so check them directly.
+    #[test]
+    fn every_arrow_style_string_has_every_language() {
+        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
+        for english in [
+            "Arrow style",
+            "Style",
+            "Straight",
+            "Curved",
+            "Elbow",
+            "Start cap",
+            "End cap",
+            "None",
+            "Chevron",
+            "Triangle",
+            "Dot",
+        ] {
+            assert_every_language(&table, english);
+        }
     }
 
     /// The refused-paste notice is looked up through a constant, not a `tr`

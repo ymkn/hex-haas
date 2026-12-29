@@ -238,6 +238,11 @@ pub(in crate::control::settings) const SCREENSHOT_KEYS: &[Key] = &[
         "Close a quick-access card by itself after it rests 30 seconds with the pointer off it and not open in the editor; on by default. Restore Last Capture brings it back (macOS)",
     ),
     key(
+        "screenshots.copy_closes",
+        Kind::Bool,
+        "Close the screenshot editor and dismiss its quick-access card after copying an edited screenshot; on by default (macOS)",
+    ),
+    key(
         "screenshots.confirm_delete",
         Kind::Bool,
         "Ask before moving a quick-access screenshot card to Trash; off by default (macOS)",
@@ -246,6 +251,11 @@ pub(in crate::control::settings) const SCREENSHOT_KEYS: &[Key] = &[
         "screenshots.dismiss_hint_shown",
         Kind::Bool,
         "Remember that the one-time notice on first dismissing a saved quick-access card has shown; off by default (macOS)",
+    ),
+    key(
+        "screenshots.intro_seen",
+        Kind::Bool,
+        "Whether the Capture intro screen has been dismissed; set after clicking Open Capture settings or taking a first capture (macOS, Windows, Linux)",
     ),
     key(
         "screenshots.destination",

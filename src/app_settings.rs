@@ -576,6 +576,7 @@ const MIGRATIONS: &[&str] = &[
     MEETING_LABS_SETTINGS_MIGRATION,
     labs::YEARLY_STATS_MERGE_MIGRATION,
     labs::CAPTURE_LAB_MERGE_MIGRATION,
+    screenshots::CAPTURE_INTRO_SEEN_MIGRATION,
     SCREENSHOT_TIMER_DEFAULT_MIGRATION,
     SCREENSHOT_FREEZE_MIGRATION,
     labs::SIDEBAR_SEARCH_MERGE_MIGRATION,
@@ -1164,6 +1165,7 @@ impl AppSettings {
         self.migrate_meeting_labs();
         self.migrate_yearly_stats_lab();
         self.migrate_capture_lab();
+        self.migrate_capture_intro();
         self.migrate_sidebar_search_lab();
         #[cfg(hex_capture)]
         if !self.has_migration(ANNOTATE_DEFAULT_MIGRATION) {
@@ -1878,6 +1880,44 @@ mod tests {
         assert!(AppSettings::default().has_migration(labs::CAPTURE_LAB_MERGE_MIGRATION));
     }
 
+    /// The one-time Capture intro is skipped by people who already had
+    /// Capture (or the retired Screenshots / Screen recording labs) on, while
+    /// fresh installs and people turning Capture on later see it.
+    #[test]
+    fn capture_intro_migration_skips_only_existing_capture_users() {
+        let defaults = AppSettings::default();
+        assert!(defaults.has_migration(screenshots::CAPTURE_INTRO_SEEN_MIGRATION));
+        assert!(!defaults.screenshots.intro_seen);
+
+        let migrated = |json: &str| {
+            let mut settings: AppSettings = serde_json::from_str(json).unwrap();
+            settings.apply_one_time_migrations_with(|_| true);
+            assert!(settings.has_migration(screenshots::CAPTURE_INTRO_SEEN_MIGRATION));
+            settings
+        };
+
+        let legacy_screenshots = migrated(r#"{"labs":{"screenshots":true}}"#);
+        assert!(legacy_screenshots.labs.capture);
+        assert!(legacy_screenshots.screenshots.intro_seen);
+
+        let legacy_recording = migrated(r#"{"labs":{"screen_recording":true}}"#);
+        assert!(legacy_recording.labs.capture);
+        assert!(legacy_recording.screenshots.intro_seen);
+
+        let capture_on = migrated(r#"{"labs":{"capture":true}}"#);
+        assert!(capture_on.screenshots.intro_seen);
+
+        let capture_off = migrated(r#"{"labs":{"capture":false}}"#);
+        assert!(!capture_off.screenshots.intro_seen);
+
+        let mut already_migrated: AppSettings = serde_json::from_str(
+            r#"{"labs":{"capture":true},"screenshots":{"intro_seen":false},"migrations":["capture-intro-seen"]}"#,
+        )
+        .unwrap();
+        already_migrated.apply_one_time_migrations_with(|_| true);
+        assert!(!already_migrated.screenshots.intro_seen);
+    }
+
     /// The retired Inline settings search lab is part of New settings window
     /// now: a saved switch turns that lab on once, and is never written back.
     #[test]
@@ -2312,6 +2352,7 @@ mod tests {
         value["labs"]["screenshots"] = serde_json::json!(true);
         value["labs"]["screen_recording"] = serde_json::json!(true);
         value["labs"]["screenshot_auto_close"] = serde_json::json!(true);
+        value["labs"]["screenshot_copy_closes"] = serde_json::json!(false);
         value["labs"]["unified_capture"] = serde_json::json!(true);
         value["migrations"]
             .as_array_mut()
@@ -2330,6 +2371,10 @@ mod tests {
         assert!(no_backup, "retired labs need no backup");
         assert!(loaded.labs.capture, "the retired labs merge into Capture");
         assert!(loaded.has_migration(labs::CAPTURE_LAB_MERGE_MIGRATION));
+        assert!(
+            loaded.screenshots.copy_closes,
+            "a retired lab value leaves the new default on"
+        );
         if cfg!(hex_capture) {
             assert!(loaded.screen_recording_on());
         }
@@ -2337,6 +2382,7 @@ mod tests {
         let output = serde_json::to_value(&loaded).unwrap();
         assert!(output["labs"].get("screenshots").is_none());
         assert!(output["labs"].get("screen_recording").is_none());
+        assert!(output["labs"].get("screenshot_copy_closes").is_none());
     }
 
     #[test]
