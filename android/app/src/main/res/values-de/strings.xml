@@ -265,6 +265,8 @@
     <string name="closing_quote_takes_space_detail">Ein schließendes Anführungszeichen, das bei offenem Zitat getippt wird, rückt an das Wort davor heran</string>
     <string name="swiftkey_layout">SwiftKey-Layout</string>
     <string name="swiftkey_layout_detail">Die gehaltenen Symbole, die untere Reihe und die Symbolseiten von SwiftKey; Komma halten zum Sprechen</string>
+    <string name="period_flick">Punkttaste wischen</string>
+    <string name="period_flick_detail">Vom Punkt zur Seite wischen für ! oder ?, ohne die Taste erst zu halten</string>
     <string name="compact_german">Kompaktes deutsches Layout</string>
     <string name="compact_german_detail">Deutsches QWERTZ ohne die Tasten ü, ö und ä; halte a, o oder u dafür</string>
     <string name="hungarian_qwerty">Ungarisches QWERTY-Layout</string>
@@ -292,12 +294,18 @@
     <string name="clipboard_history_detail">Liest, was du kopierst, und behält die letzten 20 Texte auf diesem Telefon, jeden eine Stunde lang, außer du pinnst ihn an. Überspringt Text, den eine App als vertraulich markiert. Ausschalten löscht sie.</string>
     <string name="offer_copied">Gerade Kopiertes anbieten</string>
     <string name="offer_copied_detail">Mit eingeschaltetem Zwischenablage-Verlauf und Tastaturwerkzeugen erscheint ein in den letzten 2 Minuten kopierter Text einmal in der Leiste eines leeren Felds. Tippe darauf, um ihn einzufügen, oder auf ✕, um ihn auszublenden.</string>
+    <string name="offer_copied_parts">Links, E-Mails und Codes anbieten</string>
+    <string name="offer_copied_parts_detail">Mit eingeschaltetem „Gerade Kopiertes anbieten“ bekommt ein Bestätigungscode, ein Link oder eine E-Mail-Adresse im kopierten Text einen eigenen Chip vor dem ganzen Text. Wird auf diesem Telefon erkannt.</string>
+    <string name="clipboard_delete_all">Alle kopierten Texte löschen</string>
+    <string name="clipboard_delete_all_detail">Fügt am Ende der Seite „Zwischenablage“ „Alle löschen“ hinzu, solange ein Text angepinnt ist. Fragt zuerst und löscht dann auch angepinnte Texte. „Leeren“ behält sie weiterhin.</string>
     <string name="clipboard_keys">Zwischenablage-Tasten</string>
     <string name="clipboard_keys_detail">Symbole zum Kopieren, Einfügen und für die Zwischenablage neben der Hex-Taste. Kopieren nimmt den markierten Text oder das ganze Feld, wenn nichts markiert ist. Zwischenablage erscheint mit eingeschaltetem Zwischenablage-Verlauf. Nie in Passwortfeldern.</string>
     <string name="password_manager_suggestions">Vorschläge des Passwortmanagers</string>
     <string name="password_manager_suggestions_detail">Zeigt Anmeldedaten, Codes und Karten aus deinem Autofill-Dienst in der Vorschlagsleiste</string>
     <string name="voice_only_mode">Nur-Stimme-Modus</string>
     <string name="voice_only_detail">Damit wechselst du von einer anderen Tastatur wie Gboard nur zum Diktieren zu Hex und danach zurück. Wähle „Nur Stimme“ in der Tastaturauswahl von Android; falls es nicht aufgeführt ist, hake es in den Einstellungen für die Bildschirmtastatur von Android unter Hex an.</string>
+    <string name="voice_bar_on_switch">Sprachleiste beim Tastaturwechsel</string>
+    <string name="voice_bar_on_switch_detail">Mit eingeschaltetem Nur-Stimme-Modus öffnet der Wechsel zu Hex über die Tastaturtaste von Android die Diktierleiste, die sofort zuhört, und wechselt danach zurück. Benutzt du Hex weiter, öffnet es sich jedes Mal als Leiste und bleibt. „Tastatur anzeigen“ holt die Tasten zurück, bis sich die Tastatur schließt. Passwortfelder bekommen immer ihre Tasten.</string>
     <string name="speech_requests">Spracheingaben von Apps beantworten</string>
     <string name="speech_requests_detail">Wenn das Mikrofon einer anderen Tastatur, etwa von SwiftKey, oder eine App Android um eine Spracheingabe bittet, hört Hex zu und gibt den Text zurück. Beim ersten Mal fragt Android, welche App verwendet werden soll: Wähle Hex und Immer. Das Mikrofon von Gboard fragt Android nicht, daher bleibt es bei der Spracheingabe von Google: Verwende stattdessen oben den Nur-Stimme-Modus.</string>
     <string name="voice_bar_from_menu">Sprachleiste aus dem Hex-Menü</string>

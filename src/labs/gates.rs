@@ -335,6 +335,13 @@ pub fn skip_short_rewrites() -> bool {
     feature_on(Feature::SkipShortRewrites)
 }
 
+/// Labs › Keep long dictations whole: a rewrite that lost most of a long
+/// dictation is set aside for the corrected transcript (read as each
+/// dictation's processing starts).
+pub fn keep_long_dictations() -> bool {
+    feature_on(Feature::KeepLongDictations)
+}
+
 /// A pasted dictation gets one leading space when the character before the
 /// cursor asks for one (macOS; read as each paste commits).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -683,6 +690,13 @@ pub fn remember_redaction() -> bool {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn step_markers() -> bool {
     capture() && feature_on(Feature::StepMarkers)
+}
+
+/// Labs › Copy QR codes: Copy text prefers the QR codes in its selection over
+/// the text (macOS; read as each Copy text request starts).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn copy_qr_codes() -> bool {
+    capture() && feature_on(Feature::CopyQrCodes)
 }
 
 /// Annotate's rolling 15 s display replay buffer (`SCClipBufferingOutput`,

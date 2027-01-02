@@ -155,7 +155,7 @@ pub(in crate::control::settings) const SCREENSHOT_KEYS: &[Key] = &[
     key(
         "screenshots.timer_seconds",
         Kind::NumberChoice(&["0", "2", "3", "5", "10"]),
-        "Picker timer delay in seconds; 0 hides the button, default 2 (macOS)",
+        "Picker timer delay in seconds; 0 hides the button, default 0 (macOS)",
     ),
     key(
         "screenshots.window_wallpaper",
@@ -313,7 +313,7 @@ mod tests {
     fn rules() -> ShortcutRules {
         ShortcutRules {
             key_named: |name| Ok(HotkeyKey::named(name)),
-            rule: |_, _| Ok(()),
+            rule: |_, _, _| Ok(()),
         }
     }
 

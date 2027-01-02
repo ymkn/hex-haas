@@ -29,6 +29,7 @@ mod clock;
 mod cohere_v2;
 mod compositor_shortcuts;
 mod confirm_cancel;
+mod copy_qr_codes;
 mod dictation_menu;
 mod dictation_mic;
 mod dutch;
@@ -41,6 +42,7 @@ mod horizon_typing;
 mod hud_height;
 mod hungarian;
 mod italian;
+mod keep_long_dictations;
 mod labs;
 mod last_session;
 mod local_ocr;
@@ -444,6 +446,8 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         recording_shift_ink::TRANSLATIONS,
         remember_redaction::TRANSLATIONS,
         step_markers::TRANSLATIONS,
+        copy_qr_codes::TRANSLATIONS,
+        keep_long_dictations::TRANSLATIONS,
         shortcuts::TRANSLATIONS,
         compositor_shortcuts::TRANSLATIONS,
         history_actions::TRANSLATIONS,

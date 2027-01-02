@@ -271,6 +271,7 @@ define_features! {
     HoldThroughKeys => labs(hold_through_keys), "hold-through-keys", Shortcuts, Everyone, MACOS_WINDOWS, 20261116;
     ModesEditor => labs(modes_editor), "modes-editor", Output, Everyone, EVERY, 20261118;
     SkipShortRewrites => labs(skip_short_rewrites), "skip-short-rewrites", Output, Everyone, EVERY, 20261201;
+    KeepLongDictations => labs(keep_long_dictations), "keep-long-dictations", Output, Everyone, EVERY, 20270101;
     DropTranscribe => labs(drop_transcribe), "drop-transcribe", Models, Everyone, EVERY, 20261113;
     KeepCancelledWords => labs(keep_cancelled_words), "keep-cancelled-words", History, Everyone, MACOS, 20261209;
     VocabularyFiles => labs(vocabulary_files), "vocabulary-files", Dictation, Everyone, EVERY, 20261120;
@@ -295,6 +296,7 @@ define_features! {
     RecordingShiftInk => labs(recording_shift_ink), "recording-shift-ink", Annotate, Everyone, MACOS, 20261223;
     RememberRedaction => labs(remember_redaction), "remember-redaction", Annotate, Everyone, MACOS, 20261230, extra: ["screenshots.redaction_style", "screenshots.redaction_strength"];
     StepMarkers => labs(step_markers), "step-markers", Annotate, Everyone, MACOS, 20261230;
+    CopyQrCodes => labs(copy_qr_codes), "copy-qr-codes", Annotate, Everyone, MACOS, 20270101;
     HideMeetingMenuBarTimer => labs(hide_meeting_menu_bar_timer), "hide-meeting-menu-bar-timer", Meetings, Everyone, MACOS, 20261130;
     DictationMenu => labs(dictation_menu), "dictation-menu", Shortcuts, Everyone, MACOS, 20261130;
     LiquidGlassHud => labs(liquid_glass_hud), "liquid-glass-hud", Dictation, Everyone, MACOS, 20261130;

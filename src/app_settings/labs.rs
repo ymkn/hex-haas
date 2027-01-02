@@ -227,6 +227,9 @@ pub struct LabsSettings {
     /// A dictation shorter than its mode's word cutoff pastes without the
     /// OpenCode rewrite (Labs › Paste short dictations fast).
     pub skip_short_rewrites: bool,
+    /// A rewrite that lost most of a long dictation gives way to the
+    /// corrected transcript (issue 5071).
+    pub keep_long_dictations: bool,
     /// `second_dictation_hotkey` dictates like the dictation shortcut (issue 627).
     pub second_dictation_shortcut: bool,
     /// Up to four more dictation shortcuts, each with its own activation
@@ -549,6 +552,9 @@ pub struct LabsSettings {
     /// The screenshot editor offers a tool that places numbered markers
     /// (macOS; Labs › Numbered step markers).
     pub step_markers: bool,
+    /// Copy text copies what a QR code in the selection contains instead of
+    /// the text around it (macOS; Labs › Copy QR codes).
+    pub copy_qr_codes: bool,
     /// The local API's `process=global` returns transcripts after Global
     /// mode's output processing.
     pub api_processing: bool,
@@ -829,6 +835,7 @@ impl Default for LabsSettings {
             neutral_voice: false,
             prompt_rewrite: false,
             skip_short_rewrites: false,
+            keep_long_dictations: false,
             second_dictation_shortcut: false,
             more_dictation_shortcuts: false,
             shortcut_picks_mode: false,
@@ -906,6 +913,7 @@ impl Default for LabsSettings {
             recording_shift_ink: false,
             remember_redaction: false,
             step_markers: false,
+            copy_qr_codes: false,
             api_processing: false,
             api_timestamps: false,
             speakers_only: false,

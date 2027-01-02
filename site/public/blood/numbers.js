@@ -3,17 +3,17 @@
 // and opening the page on localhost lists any spot where the two disagree.
 
 export const release = {
-  version: "4.0.0-beta.37",
+  version: "4.0.0-beta.45",
   baseline: "Rust Hex 3.9.1 / dev-2388",
 }
 
 // Blood Hex against Rust Hex (macOS Apple silicon, decimal MB). The smaller number wins every time.
 export const pairs = {
-  bundle: { blood: 27.1, rust: 125.4, unit: "MB", digits: 1, win: "smaller" },
-  binary: { blood: 17.5, rust: 124.1, unit: "MB", digits: 1, win: "smaller" },
-  dmg: { blood: 10.9, rust: 49.8, unit: "MB", digits: 1, win: "smaller" },
-  zip: { blood: 14.1, rust: 48.9, unit: "MB", digits: 1, win: "smaller" },
-  libs: { blood: 32, rust: 70, unit: "", digits: 0, win: "fewer" },
+  bundle: { blood: 29.4, rust: 125.4, unit: "MB", digits: 1, win: "smaller" },
+  binary: { blood: 19.9, rust: 124.1, unit: "MB", digits: 1, win: "smaller" },
+  dmg: { blood: 12.9, rust: 49.8, unit: "MB", digits: 1, win: "smaller" },
+  zip: { blood: 16.2, rust: 48.9, unit: "MB", digits: 1, win: "smaller" },
+  libs: { blood: 33, rust: 70, unit: "", digits: 0, win: "fewer" },
   build: { blood: 54, rust: 351, unit: "s", digits: 0, win: "faster" },
   clip12: { blood: 132.9, rust: 529.3, unit: "ms", digits: 1, win: "faster", infer: { blood: 54, rust: 121 } },
   clip59: { blood: 246.0, rust: 831.3, unit: "ms", digits: 1, win: "faster", infer: { blood: 171, rust: 438 } },
@@ -25,7 +25,7 @@ export const pairs = {
 
 const RELEASE_BASE = "https://anoma.ly/release/hex/desktop/beta"
 
-// Direct beta-channel downloads (decimal MB from 4.0.0-beta.37 beta.json).
+// Direct beta-channel downloads (decimal MB from 4.0.0-beta.45 beta.json).
 export const downloads = {
   "macos-arm64-dmg": {
     url: `${RELEASE_BASE}/macos-arm64-dmg`,
@@ -37,33 +37,33 @@ export const downloads = {
     url: `${RELEASE_BASE}/windows-x64-zip`,
     label: "Download for Windows",
     meta: "Windows 10/11 · x64",
-    sizeMb: 26.3,
+    sizeMb: 26.0,
   },
   "linux-x64-deb": {
     url: `${RELEASE_BASE}/linux-x64-deb`,
     label: "Download for Linux",
     meta: "Linux x64 · .deb",
-    sizeMb: 11.4,
+    sizeMb: 11.3,
     install: `curl -fLo /tmp/hex.deb ${RELEASE_BASE}/linux-x64-deb && sudo apt install /tmp/hex.deb`,
   },
   "linux-x64-tar": {
     url: `${RELEASE_BASE}/linux-x64-tar`,
     label: "Download for Linux",
     meta: "Linux x64 · .tar.gz",
-    sizeMb: 14.2,
+    sizeMb: 14.0,
   },
   "linux-arm64-deb": {
     url: `${RELEASE_BASE}/linux-arm64-deb`,
     label: "Download for Linux",
     meta: "Linux arm64 · .deb",
-    sizeMb: 11.0,
+    sizeMb: 10.9,
     install: `curl -fLo /tmp/hex.deb ${RELEASE_BASE}/linux-arm64-deb && sudo apt install /tmp/hex.deb`,
   },
   "linux-arm64-tar": {
     url: `${RELEASE_BASE}/linux-arm64-tar`,
     label: "Download for Linux",
     meta: "Linux arm64 · .tar.gz",
-    sizeMb: 13.7,
+    sizeMb: 13.4,
   },
 }
 

@@ -165,6 +165,11 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var swiftKeyLayout: Boolean
         get() = prefs.getBoolean(SWIFTKEY_LAYOUT, false)
         set(value) { prefs.edit().putBoolean(SWIFTKEY_LAYOUT, value).apply() }
+    /** Labs › Keyboard › Flick the period key: a sideways slide from the letters' period opens its held marks at once,
+     * on ! or ?, without waiting for the hold (#4996). SwiftKey layout's period always flicks. Off by default. */
+    var periodFlick: Boolean
+        get() = prefs.getBoolean(PERIOD_FLICK, false)
+        set(value) { prefs.edit().putBoolean(PERIOD_FLICK, value).apply() }
     /** Labs › Keyboard › Compact German layout: German QWERTZ without the ü, ö and ä keys, which a, o and u hold
      * first instead (#3039). Off by default. */
     var compactGerman: Boolean
@@ -217,6 +222,16 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var offerCopied: Boolean
         get() = prefs.getBoolean(OFFER_COPIED, false)
         set(value) { prefs.edit().putBoolean(OFFER_COPIED, value).apply() }
+    /** Labs › Keyboard › Offer links, emails and codes: Offer what I just copied also offers the code, link or email
+     * address in the copy by itself ([ly.anoma.hex.keyboard.CopiedParts], #4980). Off by default. */
+    var offerCopiedParts: Boolean
+        get() = prefs.getBoolean(OFFER_COPIED_PARTS, false)
+        set(value) { prefs.edit().putBoolean(OFFER_COPIED_PARTS, value).apply() }
+    /** Labs › Keyboard › Delete all copied texts: the Clipboard page can delete every text at once, pinned ones too
+     * ([ly.anoma.hex.keyboard.ClipboardPage], #4980). Off by default. */
+    var clipboardDeleteAll: Boolean
+        get() = prefs.getBoolean(CLIPBOARD_DELETE_ALL, false)
+        set(value) { prefs.edit().putBoolean(CLIPBOARD_DELETE_ALL, value).apply() }
     /** Labs › Keyboard › Clipboard keys: Copy, Paste and Clipboard icons beside the Hex key while the strip is idle
      * ([ly.anoma.hex.keyboard.ClipboardKeys], #4353). Off by default. */
     var clipboardKeys: Boolean
@@ -300,6 +315,16 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
     var voiceBarFirst: Boolean
         get() = prefs.getBoolean(VOICE_BAR_FIRST, false)
         set(value) { prefs.edit().putBoolean(VOICE_BAR_FIRST, value).apply() }
+    /** Labs › Keyboard › Voice bar from the keyboard switcher: with Voice-only mode on, Hex's own keyboard opens as the
+     * dictation bar, listening, and goes back to the keyboard it was switched from (#4949). Off by default. */
+    var voiceBarOnSwitch: Boolean
+        get() = prefs.getBoolean(VOICE_BAR_ON_SWITCH, false)
+        set(value) { prefs.edit().putBoolean(VOICE_BAR_ON_SWITCH, value).apply() }
+    /** With that lab on: Hex was still the keyboard in use when it last closed, so a dictation doesn't leave it. Saved,
+     * so a restart of the phone or of Hex doesn't read as a switch from another keyboard. */
+    var staysOnHex: Boolean
+        get() = prefs.getBoolean(STAYS_ON_HEX, false)
+        set(value) { if (value != staysOnHex) prefs.edit().putBoolean(STAYS_ON_HEX, value).apply() }
     /** Settings › Keyboard › Height: Normal until another step is chosen. */
     var height: KeyboardHeight
         get() = KeyboardHeight.of(prefs.getString(HEIGHT, null))
@@ -397,6 +422,7 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val SLIDE_TICKS = "slideTicks"
         const val CLOSING_QUOTE_TAKES_SPACE = "closingQuoteTakesSpace"
         const val SWIFTKEY_LAYOUT = "swiftKeyLayout"
+        const val PERIOD_FLICK = "periodFlick"
         const val COMPACT_GERMAN = "compactGerman"
         const val HUNGARIAN_QWERTY = "hungarianQwerty"
         const val ARABIC_LAYOUT = "arabicLayout"
@@ -415,10 +441,14 @@ internal class TypingPreferences(private val prefs: SharedPreferences) {
         const val PASSWORD_MANAGER_SUGGESTIONS = "passwordManagerSuggestions"
         const val CLIPBOARD_HISTORY = "clipboardHistory"
         const val OFFER_COPIED = "offerCopied"
+        const val OFFER_COPIED_PARTS = "offerCopiedParts"
+        const val CLIPBOARD_DELETE_ALL = "clipboardDeleteAll"
         const val CLIPBOARD_KEYS = "clipboardKeys"
         const val VOICE_ONLY = "voiceOnly"
         const val VOICE_BAR_FROM_MENU = "voiceBarFromMenu"
         const val VOICE_BAR_FIRST = "voiceBarFirst"
+        const val VOICE_BAR_ON_SWITCH = "voiceBarOnSwitch"
+        const val STAYS_ON_HEX = "staysOnHex"
         const val HEIGHT = "keyboardHeight"
         const val CUSTOM_HEIGHT = "customKeyboardHeight"
         const val CUSTOM_HEIGHT_PERCENT = "customKeyboardHeightPercent"

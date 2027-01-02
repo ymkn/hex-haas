@@ -85,6 +85,7 @@ impl Feature {
             Self::StopPhrase => "Stop phrase",
             Self::HoldThroughKeys => "Hold through other keys",
             Self::ModesEditor => "Modes editor",
+            Self::KeepLongDictations => "Keep long dictations whole",
             Self::SkipShortRewrites => "Paste short dictations fast",
             Self::DropTranscribe => "Transcribe dropped audio",
             Self::KeepCancelledWords => "Keep cancelled words",
@@ -110,6 +111,7 @@ impl Feature {
             Self::RecordingShiftInk => "Draw with Shift alone",
             Self::RememberRedaction => "Remember redaction style",
             Self::StepMarkers => "Numbered step markers",
+            Self::CopyQrCodes => "Copy QR codes",
             Self::HideMeetingMenuBarTimer => "Hide meeting timer in menu bar",
             Self::DictationMenu => "Dictate from menu bar",
             Self::LiquidGlassHud => "Liquid Glass HUD",
@@ -377,6 +379,9 @@ impl Feature {
             Self::ModesEditor => {
                 "Edit each mode's apps, corrections and OpenCode rewrite in a Modes pane"
             }
+            Self::KeepLongDictations => {
+                "If the OpenCode rewrite drops most of a long dictation, paste your words without it. Modes with their own prompt are skipped."
+            }
             Self::SkipShortRewrites => {
                 "Short dictations paste without the OpenCode rewrite, under a word count you set per mode"
             }
@@ -458,6 +463,9 @@ impl Feature {
             }
             Self::StepMarkers => {
                 "Click a screenshot in the editor to place 1, 2, 3 in filled circles. Needs Capture."
+            }
+            Self::CopyQrCodes => {
+                "When Copy text finds QR codes in the selected area, copy what they contain instead of the text. Needs Capture."
             }
             Self::HideMeetingMenuBarTimer => {
                 "Show only Hex's recording icon in the menu bar while a meeting records, without the elapsed time beside it"

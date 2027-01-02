@@ -703,6 +703,11 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: paste dictations shorter than a mode's word cutoff without the OpenCode rewrite; set the cutoff for each mode in Modes",
     ),
     key(
+        "labs.keep_long_dictations",
+        Kind::Bool,
+        "Labs: paste the corrected transcript when the OpenCode rewrite drops most of a long dictation; modes with their own prompt are never checked",
+    ),
+    key(
         "labs.second_dictation_shortcut",
         Kind::Bool,
         "Labs: second_dictation_hotkey dictates like the dictation shortcut",
@@ -989,6 +994,11 @@ pub(super) const KEYS: &[Key] = &[
         "labs.step_markers",
         Kind::Bool,
         "Labs: with Capture on, the screenshot editor gains a Step marker tool that places the next number in a filled circle on each click; markers move, take the color and size controls, start from a number you set, and renumber when one is deleted (macOS)",
+    ),
+    key(
+        "labs.copy_qr_codes",
+        Kind::Bool,
+        "Labs: with Capture on, Copy text copies what the QR codes in its selection contain, one per line, instead of the text; with no QR code it copies the text as before, and links are never opened (macOS)",
     ),
     key(
         "labs.annotate_shortcut_pastes",
