@@ -227,6 +227,9 @@ jobs:
 
   publish:
     if: startsWith(github.ref, 'refs/tags/hex-v') || inputs.publish_daily
+    concurrency:
+      group: haas-publish
+      cancel-in-progress: false
     needs: [windows-x64, windows-x64-cpu, windows-arm64-cpu]
     runs-on: windows-latest
     timeout-minutes: 15
@@ -304,13 +307,15 @@ jobs:
               $manifestPath = Join-Path $assetsDir 'manifest.json'
               $newNames = @($assets | ForEach-Object { [IO.Path]::GetFileName($_) })
               # Refresh the rolling release in place instead of deleting and
-              # recreating it: the release (and its manifest.json) then survives
-              # a failure anywhere below, and every intermediate state fails the
-              # SHA-256 check in `hex haas-upgrade` rather than handing it a
-              # mismatched build. Whether a release exists is decided from a
+              # recreating it. The release object itself is never deleted, so
+              # a failure anywhere below leaves either the previous build
+              # untouched, a set whose checksums no longer match the manifest
+              # (`hex haas-upgrade` then refuses it), or a single missing
+              # asset - and the next run converges back to a full set.
+              # Whether a release exists is decided from a
               # listing; if the listing itself fails, the state is unknown, so
               # stop instead of guessing.
-              $releaseList = gh release list --limit 100 --json tagName,isDraft | ConvertFrom-Json
+              $releaseList = gh release list --limit 1000 --json tagName,isDraft | ConvertFrom-Json
               if ($LASTEXITCODE) { throw 'Failed to list releases.' }
               $existing = @($releaseList | Where-Object { $_.tagName -eq 'haas-daily' }) | Select-Object -First 1
               if ($existing) {
@@ -327,14 +332,14 @@ jobs:
                   $before = gh release view haas-daily --json assets | ConvertFrom-Json
                   if ($LASTEXITCODE) { throw 'Failed to read back the daily release assets.' }
                   foreach ($asset in $before.assets) {
-                      if ($asset.name -match '^Hex-Haas-.+-windows-(x64|x64-cpu|arm64-cpu)\.zip$' -and $newNames -notcontains $asset.name) {
+                      if ($asset.name -match '^Hex-Haas-.+-windows-(x64|x64-cpu|arm64-cpu)\.zip$' -and $newNames -cnotcontains $asset.name) {
                           gh release delete-asset haas-daily $asset.name --yes
                           if ($LASTEXITCODE) { throw "Failed to delete the stale asset $($asset.name)." }
                       }
                   }
                   # --draft=false also publishes a draft left behind by an
                   # interrupted `gh release create`.
-                  gh release edit haas-daily --title $title --notes-file $notesPath --draft=false
+                  gh release edit haas-daily --title $title --notes-file $notesPath --draft=false --prerelease=true
                   if ($LASTEXITCODE) { throw 'Failed to update the daily release.' }
               } else {
                   gh release create haas-daily --prerelease --target $base.source --title $title --notes-file $notesPath @assets
@@ -351,10 +356,10 @@ jobs:
               if ($LASTEXITCODE) { throw 'Failed to verify the daily release assets.' }
               $finalNames = @($after.assets | ForEach-Object { $_.name })
               foreach ($name in $newNames) {
-                  if ($finalNames -notcontains $name) { throw "Published release is missing $name." }
+                  if ($finalNames -cnotcontains $name) { throw "Published release is missing $name." }
               }
               foreach ($name in $finalNames) {
-                  if (($name -match '^Hex-Haas-.+-windows-(x64|x64-cpu|arm64-cpu)\.zip$' -or $name -eq 'SHA256SUMS' -or $name -eq 'manifest.json') -and $newNames -notcontains $name) {
+                  if (($name -match '^Hex-Haas-.+-windows-(x64|x64-cpu|arm64-cpu)\.zip$' -or $name -eq 'SHA256SUMS' -or $name -eq 'manifest.json') -and $newNames -cnotcontains $name) {
                       throw "Published release still carries the stale asset $name."
                   }
               }
