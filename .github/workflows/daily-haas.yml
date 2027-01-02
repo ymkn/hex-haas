@@ -127,7 +127,7 @@ jobs:
       - name: Report a workflow-blocked sync on the tracking issue
         if: steps.merge.outputs.workflow_blocked == 'true'
         env:
-          GH_TOKEN: <redacted>
+          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -uo pipefail
